@@ -37,13 +37,17 @@ allowed_origins = [
     "http://127.0.0.1:3000",
     "http://localhost:5173",
     "http://127.0.0.1:5173",
+    "https://dairyguard-360.vercel.app",
 ]
 if frontend_url:
-    allowed_origins.append(frontend_url.rstrip("/"))
+    cleaned_frontend = frontend_url.strip().rstrip("/")
+    if cleaned_frontend and cleaned_frontend not in allowed_origins:
+        allowed_origins.append(cleaned_frontend)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"] if os.getenv("CORS_ALLOW_ALL", "true").lower() == "true" else allowed_origins,
+    allow_origins=allowed_origins,
+    allow_origin_regex=r"^https://([a-zA-Z0-9_-]+\.)*vercel\.app$",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

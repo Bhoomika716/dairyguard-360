@@ -71,8 +71,9 @@ export const DigitalTwin: React.FC = () => {
             <Activity className="h-5 w-5 text-emerald-400 animate-pulse" />
             Digital Twin Industrial Pipeline
           </h2>
-          <p className="text-xs text-slate-400">
-            End-to-end synchronized digital twin reflecting real-time physical plant telemetry.
+          <p className="text-xs text-slate-400 mt-0.5">
+            A real-time virtual copy of your physical plant — 9 pipeline stages from milk intake to recycling.
+            Click any stage to inspect live telemetry values.
           </p>
         </div>
 
@@ -139,7 +140,7 @@ export const DigitalTwin: React.FC = () => {
                   </div>
 
                   <div className="pt-2 border-t border-slate-800/80 flex items-center justify-between text-[10px] text-slate-400">
-                    <span>Inspect Node</span>
+                    <span>Click to inspect live telemetry</span>
                     <ChevronRight className="h-3 w-3 text-slate-500" />
                   </div>
                 </button>

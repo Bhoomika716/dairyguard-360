@@ -19,3 +19,10 @@ dist-ssr/
 .DS_Store
 .vscode/
 .idea/
+
+# Reference / Plantwatch files (do not commit)
+dairy-monitor-project-2.zip
+dairy-monitor-project-2/
+scratch/
+.agents/
+skills-lock.json

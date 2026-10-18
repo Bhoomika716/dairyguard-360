@@ -20,7 +20,7 @@ export const AnalyticsReports: React.FC = () => {
       + "Metric,Value\n"
       + `Total Production Litres,${reportData.summary.total_production_litres}\n`
       + `Total Energy MWh,${reportData.summary.total_energy_mwh}\n`
-      + `Hygiene Compliance Score,${reportData.summary.avg_hygiene_score}%\n`
+      + `Hygiene Compliance Score,${reportData.summary.hygiene_compliance_score ?? reportData.summary.avg_hygiene_score}%\n`
       + `Packaging Recovery Rate,${reportData.summary.packaging_recovery_rate}%\n`
       + `Overall Sustainability Score,${reportData.summary.overall_sustainability_score}/100\n`
       + `Carbon Avoided Tonnes,${reportData.summary.carbon_avoided_tonnes}\n`;
@@ -103,7 +103,7 @@ export const AnalyticsReports: React.FC = () => {
             </div>
             <div className="p-4 rounded-xl bg-slate-900/80 border border-slate-800 space-y-1">
               <span className="text-[10px] font-mono text-slate-400 uppercase">Hygiene</span>
-              <div className="text-lg font-bold font-mono text-sky-400">{reportData.summary.avg_hygiene_score}%</div>
+              <div className="text-lg font-bold font-mono text-sky-400">{reportData.summary.hygiene_compliance_score ?? reportData.summary.avg_hygiene_score}%</div>
             </div>
             <div className="p-4 rounded-xl bg-slate-900/80 border border-slate-800 space-y-1">
               <span className="text-[10px] font-mono text-slate-400 uppercase">Recovery</span>

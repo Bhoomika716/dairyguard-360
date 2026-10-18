@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   Zap, 
   AlertTriangle, 
   Cpu, 
   BarChart3, 
-  Sparkles
+  Sparkles,
+  RefreshCw
 } from 'lucide-react';
 import { 
   ResponsiveContainer, 
@@ -17,20 +18,80 @@ import {
   BarChart,
   Bar
 } from 'recharts';
+import { fetchEnergyIntelligence } from '../services/api';
 
 interface EnergyIntelligenceProps {
-  data: any;
+  data?: any;
 }
 
-export const EnergyIntelligence: React.FC<EnergyIntelligenceProps> = ({ data }) => {
+export const EnergyIntelligence: React.FC<EnergyIntelligenceProps> = ({ data: initialData }) => {
+  const [energyData, setEnergyData] = useState<any>(initialData || null);
+  const [loading, setLoading] = useState<boolean>(!initialData);
+  const [error, setError] = useState<string | null>(null);
   const [timeframe, setTimeframe] = useState<'hourly' | 'daily' | 'weekly'>('daily');
 
-  if (!data) {
-    return <div className="p-12 text-center text-slate-400 font-mono">Loading Energy Intelligence...</div>;
+  const loadEnergyData = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const res = await fetchEnergyIntelligence();
+      setEnergyData(res);
+    } catch (err: any) {
+      setError(err?.message || 'Could not load energy telemetry. Check backend connection.');
+      console.error('Error fetching energy telemetry:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (initialData) {
+      setEnergyData(initialData);
+      setLoading(false);
+      setError(null);
+    }
+  }, [initialData]);
+
+  useEffect(() => {
+    if (!initialData) {
+      loadEnergyData();
+    }
+  }, []);
+
+  if (loading && !energyData) {
+    return (
+      <div className="p-12 text-center space-y-3">
+        <div className="w-8 h-8 border-4 border-amber-500/30 border-t-amber-400 rounded-full animate-spin mx-auto" />
+        <p className="text-slate-400 text-sm font-medium">Loading Energy Intelligence...</p>
+        <p className="text-slate-600 text-xs">Fetching power telemetry from the simulation engine.</p>
+      </div>
+    );
   }
 
-  const readings = data.readings || [];
-  const machineBreakdown = data.machine_breakdown || [];
+  if (error && !energyData) {
+    return (
+      <div className="p-8 max-w-lg mx-auto mt-12 bg-slate-900/90 border border-rose-500/30 rounded-2xl text-center space-y-4">
+        <div className="w-12 h-12 bg-rose-500/10 border border-rose-500/30 rounded-2xl flex items-center justify-center mx-auto text-rose-400">
+          <AlertTriangle className="h-6 w-6" />
+        </div>
+        <div>
+          <h3 className="text-base font-bold text-white">Energy Intelligence Offline</h3>
+          <p className="text-xs text-slate-400 mt-1">{error}</p>
+        </div>
+        <button
+          onClick={loadEnergyData}
+          className="inline-flex items-center gap-2 px-4 py-2 bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 rounded-xl text-xs font-semibold transition"
+        >
+          <RefreshCw className="h-3.5 w-3.5" />
+          Retry Connection
+        </button>
+      </div>
+    );
+  }
+
+  const currentData = energyData || {};
+  const readings = currentData.readings || [];
+  const machineBreakdown = currentData.machine_breakdown || [];
 
   return (
     <div className="space-y-8">
@@ -39,9 +100,10 @@ export const EnergyIntelligence: React.FC<EnergyIntelligenceProps> = ({ data }) 
           <h2 className="text-xl font-bold text-white tracking-tight flex items-center gap-2">
             <Zap className="h-5 w-5 text-amber-400" />
             Energy Intelligence Command
+            <span className="bg-amber-500/10 text-amber-400 border border-amber-500/30 text-[10px] px-2 py-0.5 rounded font-mono font-bold">LIVE SIMULATED DATA</span>
           </h2>
-          <p className="text-xs text-slate-400">
-            Machine-level power telemetry, peak load analysis, and ML anomaly detection.
+          <p className="text-xs text-slate-400 mt-0.5">
+            Machine-level power telemetry, peak load analysis, and anomaly detection across 6 monitored equipment units.
           </p>
         </div>
 
@@ -66,12 +128,13 @@ export const EnergyIntelligence: React.FC<EnergyIntelligenceProps> = ({ data }) 
         <div className="glass-panel p-5 rounded-2xl space-y-2 border border-amber-500/30">
           <span className="text-xs font-mono uppercase text-slate-400">Current Energy Intensity</span>
           <div className="text-3xl font-extrabold text-amber-400 font-mono">
-            {data.current_efficiency_kwh_l} <span className="text-sm text-slate-400">kWh/L</span>
+            {currentData.current_efficiency_kwh_l} <span className="text-sm text-slate-400">kWh/L</span>
           </div>
           <div className="flex items-center space-x-2 text-xs text-slate-400">
-            <span>Target: <strong className="text-slate-200">{data.target_efficiency_kwh_l} kWh/L</strong></span>
-            <span className="text-amber-400 font-bold">({data.efficiency_deviation_pct > 0 ? `+${data.efficiency_deviation_pct}%` : `${data.efficiency_deviation_pct}%`})</span>
+            <span>Target: <strong className="text-slate-200">{currentData.target_efficiency_kwh_l} kWh/L</strong></span>
+            <span className="text-amber-400 font-bold">({currentData.efficiency_deviation_pct > 0 ? `+${currentData.efficiency_deviation_pct}%` : `${currentData.efficiency_deviation_pct}%`})</span>
           </div>
+          <p className="text-[10px] text-slate-500">kWh/L = electricity used per litre of product. Lower is more efficient.</p>
         </div>
 
         <div className="glass-panel p-5 rounded-2xl space-y-2">

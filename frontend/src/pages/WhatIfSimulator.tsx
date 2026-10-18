@@ -79,9 +79,10 @@ export const WhatIfSimulator: React.FC = () => {
           <h2 className="text-xl font-bold text-white tracking-tight flex items-center gap-2">
             <Sliders className="h-5 w-5 text-amber-400" />
             What-If Sustainability Simulator
+            <span className="bg-amber-500/10 text-amber-400 border border-amber-500/30 text-[10px] px-2 py-0.5 rounded font-mono font-bold">MODEL ESTIMATE</span>
           </h2>
-          <p className="text-xs text-slate-400">
-            Simulate operational parameter changes and predict multi-domain environmental & cost impacts.
+          <p className="text-xs text-slate-400 mt-0.5">
+            Test changes before making them. Adjust the sliders and click Simulate to see predicted impact on energy, waste & sustainability score.
           </p>
         </div>
 
@@ -316,7 +317,8 @@ export const WhatIfSimulator: React.FC = () => {
             ) : (
               <div className="py-16 text-center space-y-3 text-slate-500">
                 <Sliders className="h-10 w-10 mx-auto text-slate-600" />
-                <p className="text-xs font-mono">Adjust the sliders on the left and click "Simulate Scenario".</p>
+                <p className="text-sm font-medium text-slate-400">No simulation run yet</p>
+                <p className="text-xs font-mono text-slate-600">Adjust the sliders on the left and click "SIMULATE SCENARIO" to see predicted impacts.</p>
               </div>
             )}
           </div>

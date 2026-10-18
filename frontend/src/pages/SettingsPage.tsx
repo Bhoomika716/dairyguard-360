@@ -55,6 +55,7 @@ export const SettingsPage: React.FC = () => {
             <label className="block text-slate-400 mb-1">NVIDIA Nemotron / LLM Provider Key (Optional)</label>
             <input type="password" placeholder="nvapi-..." className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-slate-200" />
             <p className="text-[10px] text-slate-500 mt-1">Leave empty to use built-in analytical NLP fallback engine anchored to database telemetry.</p>
+            <p className="text-[10px] text-emerald-600 mt-1">&#x1F512; API keys entered here are never stored on any server — they are only used client-side in your browser session.</p>
           </div>
 
           <div>

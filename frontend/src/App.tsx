@@ -3,6 +3,7 @@ import { Header } from './components/layout/Header';
 import { Sidebar } from './components/layout/Sidebar';
 import { DemoControlBar } from './components/demo/DemoControlBar';
 import { AIAssistantDrawer } from './components/ai/AIAssistantDrawer';
+import { OnboardingTour } from './components/ui/OnboardingTour';
 
 import { LandingPage } from './pages/LandingPage';
 import { Dashboard } from './pages/Dashboard';
@@ -54,20 +55,48 @@ export function App() {
 
   const refreshAllData = async () => {
     try {
-      const [dash, nrg, hyg, wst, alr] = await Promise.all([
+      const [dashRes, nrgRes, hygRes, wstRes, alrRes] = await Promise.allSettled([
         fetchDashboardOverview(),
         fetchEnergyIntelligence(),
         fetchHygieneData(),
         fetchPackagingWaste(),
-        fetchAlerts('NEW')
+        fetchAlerts()
       ]);
 
-      setDashboardData(dash);
-      setEnergyData(nrg);
-      setHygieneData(hyg);
-      setWasteData(wst);
-      setUnreadAlertsCount(Array.isArray(alr) ? alr.length : 0);
-      setIsDemoMode(dash.demo_mode);
+      if (dashRes.status === 'fulfilled') {
+        setDashboardData(dashRes.value);
+        setIsDemoMode(dashRes.value.demo_mode);
+      } else {
+        console.error('Failed to refresh dashboard telemetry:', dashRes.reason);
+      }
+
+      if (nrgRes.status === 'fulfilled') {
+        setEnergyData(nrgRes.value);
+      } else {
+        console.error('Failed to refresh energy telemetry:', nrgRes.reason);
+      }
+
+      if (hygRes.status === 'fulfilled') {
+        setHygieneData(hygRes.value);
+      } else {
+        console.error('Failed to refresh hygiene telemetry:', hygRes.reason);
+      }
+
+      if (wstRes.status === 'fulfilled') {
+        setWasteData(wstRes.value);
+      } else {
+        console.error('Failed to refresh packaging waste telemetry:', wstRes.reason);
+      }
+
+      if (alrRes.status === 'fulfilled') {
+        const alr = alrRes.value;
+        const unread = Array.isArray(alr)
+          ? alr.filter((a: any) => a.status === 'NEW' || a.status === 'OPEN').length
+          : 0;
+        setUnreadAlertsCount(unread);
+      } else {
+        console.error('Failed to refresh alerts telemetry:', alrRes.reason);
+      }
     } catch (err) {
       console.error('Error refreshing telemetry:', err);
     }
@@ -217,9 +246,11 @@ export function App() {
         isOpen={isAIChatOpen}
         onClose={() => setIsAIChatOpen(false)}
       />
+
+      {/* First-time user guided walkthrough — dismissible, non-blocking */}
+      <OnboardingTour onNavigate={setActiveTab} />
     </div>
   );
 }
 
 export default App;
-

@@ -5,7 +5,8 @@ import {
   ShieldCheck, 
   Recycle, 
   TrendingUp, 
-  Sparkles
+  Sparkles,
+  CheckCircle2,
 } from 'lucide-react';
 import { fetchAIInsights } from '../services/api';
 import type { AIInsightItem } from '../types';
@@ -60,6 +61,13 @@ export const AIInsights: React.FC = () => {
       </div>
 
       <div className="space-y-4">
+        {filtered.length === 0 && (
+          <div className="py-12 text-center space-y-3">
+            <CheckCircle2 className="h-8 w-8 text-emerald-500/30 mx-auto" />
+            <p className="text-slate-400 font-medium text-sm">No AI insights match the selected filter.</p>
+            <p className="text-slate-600 text-xs">Try selecting ALL, or trigger a plant incident from the Demo Control Bar above to generate new insights.</p>
+          </div>
+        )}
         {filtered.map((item) => {
           const badge = getCategoryBadge(item.category);
           const Icon = badge.icon;
@@ -83,7 +91,7 @@ export const AIInsights: React.FC = () => {
                 </div>
 
                 <div className="flex items-center space-x-3 text-xs">
-                  <span className="font-mono text-emerald-400 text-[11px]">
+                  <span className="font-mono text-emerald-400 text-[11px]" title="Simulated confidence score — not a certified probability">
                     Confidence: {Math.round(item.confidence_score * 100)}%
                   </span>
                   <span className="text-slate-500">•</span>
