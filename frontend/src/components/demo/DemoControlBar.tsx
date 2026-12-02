@@ -1,233 +1,212 @@
 import React, { useState } from 'react';
-import { Play, Pause, AlertOctagon, RefreshCw, RotateCcw, Zap, ShieldAlert, PackageX, ChevronDown, ChevronUp, Info, CheckCircle2 } from 'lucide-react';
+import {
+  IconPlay,
+  IconPause,
+  IconRefresh,
+  IconAlert,
+  IconChevronDown,
+  IconInfo,
+  IconCheck,
+} from '../ui/Icons';
 
 interface DemoControlBarProps {
   isDemoMode: boolean;
+  demoControlsEnabled?: boolean;
   onToggleDemoMode: (enabled: boolean) => void;
-  onTriggerIncident: (scenario?: string) => void;
-  onResetPlant?: () => void;
-  onSimulateTick: () => void;
+  onTriggerIncident: (scenario?: string) => Promise<void> | void;
+  onResetPlant?: () => Promise<void> | void;
+  onSimulateTick: () => Promise<void> | void;
 }
 
-interface ScenarioConfig {
-  label: string;
-  scenario: string;
-  icon: React.ElementType;
-  color: string;
-  borderColor: string;
-  what: string;
-  affected: string;
-  inspect: string;
-  howToReset: string;
-}
-
-const SCENARIOS: ScenarioConfig[] = [
+const SCENARIOS = [
   {
     label: 'Energy Spike',
     scenario: 'energy_spike',
-    icon: Zap,
-    color: 'text-amber-300',
-    borderColor: 'border-amber-500/40',
-    what: 'Simulates Chiller Unit B drawing 40% more electricity than its baseline.',
-    affected: 'Chiller Unit B (Refrigeration Zone)',
-    inspect: 'Go to Equipment Health → check Chiller Unit B deviation. Go to Energy Intelligence → check total kWh trend.',
-    howToReset: 'Click "Reset Plant" to restore all equipment to normal operating state.',
+    what: 'Simulates Chiller Unit B drawing 64.5 kW vs 42.0 kW normal baseline.',
+    inspect: 'Inspect Equipment Intelligence, Energy Intelligence, and Alerts.',
   },
   {
     label: 'Hygiene Breach',
     scenario: 'hygiene_failure',
-    icon: ShieldAlert,
-    color: 'text-sky-300',
-    borderColor: 'border-sky-500/40',
-    what: 'Simulates a missed sanitation check on the Packaging Floor.',
-    affected: 'Packaging Floor (Hygiene Area)',
-    inspect: 'Go to Hygiene Compliance → look for a RED or YELLOW indicator on Packaging Floor. Check the Alerts Center for new hygiene alerts.',
-    howToReset: 'Click "Reset Plant" to restore hygiene scores to the compliant baseline.',
+    what: 'Simulates a missed CIP sanitation cycle and temperature breach on the Packaging Floor.',
+    inspect: 'Inspect Hygiene & Compliance heatmap and Alerts.',
   },
   {
     label: 'Waste Surge',
     scenario: 'packaging_surge',
-    icon: PackageX,
-    color: 'text-purple-300',
-    borderColor: 'border-purple-500/40',
-    what: 'Simulates a bottleneck in the packaging collection hub — returns drop sharply.',
-    affected: 'Waste Collection Network / Consumer Return Centers',
-    inspect: 'Go to Packaging & Waste → check daily collection vs. target. Go to Consumer Returns → check center recovery rates.',
-    howToReset: 'Click "Reset Plant" to restore packaging recovery to its baseline level.',
+    what: 'Simulates a collection bottleneck lowering Whitefield Hub recovery to 58%.',
+    inspect: 'Inspect Packaging & Waste collection centers and Alerts.',
   },
 ];
 
 export const DemoControlBar: React.FC<DemoControlBarProps> = ({
   isDemoMode,
+  demoControlsEnabled = true,
   onToggleDemoMode,
   onTriggerIncident,
   onResetPlant,
-  onSimulateTick
+  onSimulateTick,
 }) => {
   const [loading, setLoading] = useState(false);
   const [expanded, setExpanded] = useState(false);
-  const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const handleIncident = async (scenario: string = 'general', label?: string) => {
-    if (loading) return;
+  const runAction = async (fn: () => Promise<void> | void, message: string) => {
+    if (loading || !demoControlsEnabled) return;
     setLoading(true);
+    setErrorMessage(null);
     try {
-      await onTriggerIncident(scenario);
-      setSuccessMsg(label ? `"${label}" scenario triggered. Check Alerts Center.` : 'Plant incident triggered. Check Alerts Center.');
-      setTimeout(() => setSuccessMsg(null), 5000);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleReset = async () => {
-    if (loading || !onResetPlant) return;
-    setLoading(true);
-    try {
-      await onResetPlant();
-      setSuccessMsg('Plant has been reset to its healthy baseline.');
-      setTimeout(() => setSuccessMsg(null), 4000);
+      await fn();
+      setStatusMessage(message);
+      setTimeout(() => setStatusMessage(null), 4000);
+    } catch (err: any) {
+      setErrorMessage(err?.message || 'Demo action failed.');
+      setTimeout(() => setErrorMessage(null), 5000);
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="bg-gradient-to-r from-slate-900 via-emerald-950/40 to-slate-900 border-b border-emerald-500/30 shadow-inner select-none">
-      {/* Main bar */}
-      <div className="px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div className="flex items-center space-x-3">
-          <span className="bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded font-mono text-[10px] uppercase font-bold tracking-wider">
-            DEMO CONTROL
+    <section
+      aria-label="Simulation and demonstration controls"
+      className="bg-[#ECEEE9] border-b border-[#DCE1DA] px-4 lg:px-6 py-2 text-xs"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2.5">
+          <span className="px-2 py-0.5 rounded bg-[#14241E] text-[#F5F5F0] font-mono text-[10px] font-semibold uppercase tracking-wider">
+            Demo Controls
           </span>
-          <span className="text-slate-400 hidden xl:inline">
-            Simulate plant scenarios to see how DairyGuard 360 responds — no real equipment is affected.
+          <span className="text-[#626C65] hidden xl:inline">
+            Trigger local simulated plant events safely without affecting external systems.
           </span>
         </div>
 
-        <div className="flex items-center flex-wrap gap-2">
-          {/* Auto ticks toggle */}
+        <div className="flex flex-wrap items-center gap-1.5">
+          {!demoControlsEnabled && (
+            <span className="px-2.5 py-1 rounded-md border border-[#A96B16]/35 bg-[#A96B16]/10 text-[#A96B16] font-mono text-[11px] font-medium">
+              Disabled by server policy (ENABLE_DEMO_CONTROLS=false)
+            </span>
+          )}
           <button
+            type="button"
+            disabled={!demoControlsEnabled}
             onClick={() => onToggleDemoMode(!isDemoMode)}
-            className={`flex items-center space-x-1 px-2.5 py-1 rounded-lg font-medium transition ${
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border font-medium transition disabled:opacity-50 ${
               isDemoMode
-                ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40 hover:bg-amber-500/30'
-                : 'bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700'
+                ? 'bg-[#176B50] text-white border-[#176B50]'
+                : 'bg-[#FAFAF7] text-[#17231F] border-[#DCE1DA] hover:bg-white'
             }`}
-            title={isDemoMode ? 'Stop automatic data ticks' : 'Start automatic data ticks (simulates sensor updates)'}
           >
-            {isDemoMode ? <Pause className="h-3.5 w-3.5 text-amber-400" /> : <Play className="h-3.5 w-3.5 text-emerald-400" />}
-            <span>{isDemoMode ? 'PAUSE TICKS' : 'AUTO TICKS'}</span>
+            {isDemoMode ? <IconPause className="h-3.5 w-3.5" /> : <IconPlay className="h-3.5 w-3.5" />}
+            <span>{isDemoMode ? 'Auto Ticks: On' : 'Auto Ticks: Off'}</span>
           </button>
 
-          {/* Manual tick */}
           <button
-            onClick={onSimulateTick}
-            className="flex items-center space-x-1 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-2 py-1 rounded-lg"
-            title="Force one simulated data tick — updates all sensor readings"
+            type="button"
+            disabled={loading || !demoControlsEnabled}
+            onClick={() => runAction(onSimulateTick, 'Simulated telemetry tick recorded.')}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[#DCE1DA] bg-[#FAFAF7] hover:bg-white text-[#17231F] font-medium transition disabled:opacity-50"
           >
-            <RefreshCw className="h-3 w-3 text-cyan-400" />
-            <span className="hidden sm:inline">Tick</span>
+            <IconRefresh className="h-3.5 w-3.5 text-[#176B50]" />
+            <span>Manual Tick</span>
           </button>
 
-          <div className="h-4 w-px bg-slate-800 hidden md:block" />
+          <div className="hidden sm:block h-4 w-px bg-[#DCE1DA] mx-0.5" aria-hidden="true" />
 
-          {/* Scenario buttons */}
-          {SCENARIOS.map(sc => {
-            const Icon = sc.icon;
-            return (
-              <button
-                key={sc.scenario}
-                onClick={() => handleIncident(sc.scenario, sc.label)}
-                disabled={loading}
-                className={`flex items-center space-x-1 px-2.5 py-1 rounded-lg font-medium transition border disabled:opacity-50 ${
-                  sc.scenario === 'energy_spike' ? 'bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border-amber-500/40' :
-                  sc.scenario === 'hygiene_failure' ? 'bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border-sky-500/40' :
-                  'bg-purple-500/20 hover:bg-purple-500/30 text-purple-300 border-purple-500/40'
-                }`}
-                title={sc.what}
-              >
-                <Icon className={`h-3.5 w-3.5 ${sc.color}`} />
-                <span>{sc.label}</span>
-              </button>
-            );
-          })}
+          {SCENARIOS.map((sc) => (
+            <button
+              key={sc.scenario}
+              type="button"
+              disabled={loading || !demoControlsEnabled}
+              onClick={() =>
+                runAction(
+                  () => onTriggerIncident(sc.scenario),
+                  `${sc.label} scenario triggered. Review Alerts Center.`
+                )
+              }
+              title={sc.what}
+              className="px-2.5 py-1 rounded-md border border-[#DCE1DA] bg-[#FAFAF7] hover:bg-white text-[#17231F] font-medium transition disabled:opacity-50"
+            >
+              {sc.label}
+            </button>
+          ))}
 
-          {/* Full plant incident */}
           <button
-            onClick={() => handleIncident('general', 'Full Plant Incident')}
-            disabled={loading}
-            className="flex items-center space-x-1.5 bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 text-white font-semibold px-3 py-1 rounded-lg shadow-lg shadow-rose-950/40 border border-rose-400/40 transition active:scale-95 disabled:opacity-50"
-            title="Trigger a full multi-system plant incident affecting energy, hygiene, and equipment"
+            type="button"
+            disabled={loading || !demoControlsEnabled}
+            onClick={() =>
+              runAction(
+                () => onTriggerIncident('general'),
+                'Cascading plant incident triggered across energy, hygiene, and packaging.'
+              )
+            }
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#B63A3A] hover:bg-[#992E2E] text-white font-semibold transition disabled:opacity-50"
           >
-            <AlertOctagon className="h-3.5 w-3.5 text-white animate-pulse" />
-            <span>RUN PLANT INCIDENT</span>
+            <IconAlert className="h-3.5 w-3.5" />
+            <span>Trigger Plant Incident</span>
           </button>
 
-          {/* Reset */}
           {onResetPlant && (
             <button
-              onClick={handleReset}
-              disabled={loading}
-              className="flex items-center space-x-1.5 bg-emerald-600/30 hover:bg-emerald-600/50 text-emerald-300 border border-emerald-500/40 px-3 py-1 rounded-lg font-semibold transition active:scale-95 disabled:opacity-50"
-              title="Restore the plant to a healthy, normal operating state"
+              type="button"
+              disabled={loading || !demoControlsEnabled}
+              onClick={() =>
+                runAction(onResetPlant, 'Plant baseline restored and active alerts resolved.')
+              }
+              className="px-2.5 py-1 rounded-md border border-[#176B50]/35 bg-[#176B50]/10 hover:bg-[#176B50]/15 text-[#176B50] font-semibold transition disabled:opacity-50"
             >
-              <RotateCcw className="h-3.5 w-3.5 text-emerald-400" />
-              <span>Reset Plant</span>
+              Reset Plant
             </button>
           )}
 
-          {/* Expand help */}
           <button
-            onClick={() => setExpanded(v => !v)}
-            className="flex items-center space-x-1 text-slate-500 hover:text-slate-300 border border-slate-700 px-2 py-1 rounded-lg transition"
-            title="Show/hide scenario descriptions"
+            type="button"
+            onClick={() => setExpanded((v) => !v)}
+            aria-expanded={expanded}
+            className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-[#DCE1DA] bg-[#FAFAF7] text-[#626C65] hover:text-[#17231F] transition"
           >
-            <Info className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">What do these do?</span>
-            {expanded ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
+            <IconInfo className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Guide</span>
+            <IconChevronDown
+              className={`h-3 w-3 transition-transform ${expanded ? 'rotate-180' : ''}`}
+            />
           </button>
         </div>
       </div>
 
-      {/* Success message */}
-      {successMsg && (
-        <div className="px-4 pb-2">
-          <div className="flex items-center gap-2 text-xs text-emerald-300 bg-emerald-950/40 border border-emerald-500/30 rounded-lg px-3 py-1.5">
-            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
-            <span>{successMsg}</span>
-          </div>
+      {statusMessage && (
+        <div
+          role="status"
+          className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-[#247A50]/10 border border-[#247A50]/25 text-[#176B50] font-medium"
+        >
+          <IconCheck className="h-3.5 w-3.5" />
+          <span>{statusMessage}</span>
         </div>
       )}
 
-      {/* Expandable scenario descriptions */}
+      {errorMessage && (
+        <div
+          role="alert"
+          className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-[#B63A3A]/10 border border-[#B63A3A]/25 text-[#9E2A2A] font-medium"
+        >
+          <IconAlert className="h-3.5 w-3.5" />
+          <span>{errorMessage}</span>
+        </div>
+      )}
+
       {expanded && (
-        <div className="border-t border-slate-800/60 bg-slate-900/50 px-4 py-4 grid md:grid-cols-3 gap-4 text-xs">
-          {SCENARIOS.map(sc => {
-            const Icon = sc.icon;
-            return (
-              <div key={sc.scenario} className={`p-3 rounded-xl border ${sc.borderColor} bg-slate-950/60 space-y-2`}>
-                <div className="flex items-center gap-2 font-bold text-slate-200">
-                  <Icon className={`h-4 w-4 ${sc.color}`} />
-                  <span>{sc.label}</span>
-                </div>
-                <div className="space-y-1 text-slate-400 leading-snug">
-                  <p><span className="text-slate-300 font-semibold">What happens: </span>{sc.what}</p>
-                  <p><span className="text-slate-300 font-semibold">Affected: </span>{sc.affected}</p>
-                  <p><span className="text-slate-300 font-semibold">What to check: </span>{sc.inspect}</p>
-                  <p><span className="text-slate-300 font-semibold">To reset: </span>{sc.howToReset}</p>
-                </div>
-              </div>
-            );
-          })}
-
-          <div className="md:col-span-3 mt-1 p-3 rounded-xl border border-rose-500/30 bg-rose-950/20 text-[11px] text-slate-400 leading-relaxed">
-            <span className="text-rose-400 font-bold">RUN PLANT INCIDENT</span> triggers a cascading multi-system event: energy overload, hygiene violation, and packaging disruption simultaneously.
-            After triggering, follow the MONITOR → DETECT → UNDERSTAND → ACT workflow in the Alerts Center.
-            Click <span className="text-emerald-400 font-semibold">Reset Plant</span> when you are finished exploring.
-          </div>
+        <div className="mt-3 pt-3 border-t border-[#DCE1DA] grid md:grid-cols-3 gap-3">
+          {SCENARIOS.map((sc) => (
+            <div key={sc.scenario} className="dg-card p-3 space-y-1">
+              <div className="font-semibold text-[#17231F]">{sc.label}</div>
+              <p className="text-[#626C65]">{sc.what}</p>
+              <p className="text-[#176B50] font-medium">{sc.inspect}</p>
+            </div>
+          ))}
         </div>
       )}
-    </div>
+    </section>
   );
 };

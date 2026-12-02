@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { HelpCircle } from 'lucide-react';
+import { IconHelp } from './Icons';
 
 interface TooltipProps {
   content: string;
@@ -40,54 +40,46 @@ export const HelpTooltip: React.FC<TooltipProps> = ({
     <div ref={ref} className="relative inline-flex items-center">
       <button
         type="button"
-        aria-label="Help"
+        aria-label="More information"
         onClick={() => setVisible((v) => !v)}
         onMouseEnter={() => setVisible(true)}
         onMouseLeave={() => setVisible(false)}
-        className="inline-flex items-center gap-1 focus:outline-none"
+        onFocus={() => setVisible(true)}
+        onBlur={() => setVisible(false)}
+        className="inline-flex items-center gap-1 text-[#626C65] hover:text-[#17231F] transition"
       >
         {children}
         {showIcon && (
-          <HelpCircle
-            className={`text-slate-500 hover:text-slate-300 transition cursor-help ${
-              iconSize === 'sm' ? 'h-3.5 w-3.5' : 'h-4 w-4'
-            }`}
-          />
+          <IconHelp className={iconSize === 'sm' ? 'h-3.5 w-3.5' : 'h-4 w-4'} />
         )}
       </button>
 
       {visible && (
         <div
-          className={`absolute z-50 w-64 max-w-xs bg-[#0F172A] border border-slate-700 text-slate-200 text-xs rounded-xl px-3 py-2.5 shadow-2xl leading-relaxed pointer-events-none ${positionClasses[side]}`}
+          role="tooltip"
+          className={`absolute z-50 w-64 max-w-xs bg-[#14241E] border border-[#263B32] text-[#F5F5F0] text-xs rounded-lg px-3 py-2.5 shadow-lg leading-relaxed pointer-events-none ${positionClasses[side]}`}
         >
-          <div className="flex items-start gap-1.5">
-            <HelpCircle className="h-3.5 w-3.5 text-sky-400 mt-0.5 shrink-0" />
-            <span>{content}</span>
-          </div>
+          {content}
         </div>
       )}
     </div>
   );
 };
 
-interface StatusLegendProps {
-  className?: string;
-}
-
-export const StatusLegend: React.FC<StatusLegendProps> = ({ className = '' }) => (
-  <div className={`flex items-center gap-4 text-xs text-slate-400 ${className}`}>
-    <span className="font-mono text-[10px] text-slate-500 uppercase tracking-wider mr-1">Status:</span>
-    <span className="flex items-center gap-1.5">
-      <span className="h-2.5 w-2.5 rounded-full bg-emerald-500 inline-block" />
-      <span>Normal</span>
+export const StatusLegend: React.FC<{ className?: string }> = ({ className = '' }) => (
+  <div className={`flex flex-wrap items-center gap-4 text-xs text-[#626C65] ${className}`}>
+    <span className="font-mono text-[11px] uppercase tracking-wider text-[#626C65]">Status Key:</span>
+    <span className="inline-flex items-center gap-1.5">
+      <span className="h-2 w-2 rounded-full bg-[#247A50]" aria-hidden="true" />
+      <span>Normal / Compliant</span>
     </span>
-    <span className="flex items-center gap-1.5">
-      <span className="h-2.5 w-2.5 rounded-full bg-amber-400 inline-block" />
-      <span>Attention needed</span>
+    <span className="inline-flex items-center gap-1.5">
+      <span className="h-2 w-2 rounded-full bg-[#A96B16]" aria-hidden="true" />
+      <span>Attention Needed</span>
     </span>
-    <span className="flex items-center gap-1.5">
-      <span className="h-2.5 w-2.5 rounded-full bg-rose-500 inline-block" />
-      <span>Critical issue</span>
+    <span className="inline-flex items-center gap-1.5">
+      <span className="h-2 w-2 rounded-full bg-[#B63A3A]" aria-hidden="true" />
+      <span>Critical Issue</span>
     </span>
   </div>
 );

@@ -6,7 +6,8 @@ from sqlalchemy.orm import sessionmaker, declarative_base
 dotenv_path = os.path.join(os.path.dirname(__file__), ".env")
 load_dotenv(dotenv_path=dotenv_path)
 
-DATABASE_URL = os.getenv("DATABASE_URL")
+USE_LOCAL_DB = os.getenv("DAIRYGUARD_USE_LOCAL_DB", "").strip().lower() in ("1", "true", "yes")
+DATABASE_URL = None if USE_LOCAL_DB else os.getenv("DATABASE_URL")
 
 if DATABASE_URL:
     # Strip accidental whitespace or surrounding quotes

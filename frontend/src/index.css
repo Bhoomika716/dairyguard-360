@@ -1,62 +1,125 @@
 @import "tailwindcss";
 
+:root {
+  --bg-main: #F5F5F0;
+  --bg-secondary: #ECEEE9;
+  --bg-elevated: #FAFAF7;
+  --text-primary: #17231F;
+  --text-secondary: #626C65;
+  --accent-primary: #176B50;
+  --accent-hover: #11543E;
+  --border-subtle: #DCE1DA;
+  --surface-dark: #14241E;
+  --status-success: #247A50;
+  --status-warning: #A96B16;
+  --status-critical: #B63A3A;
+
+  --font-heading: 'Manrope', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-body: 'Source Sans 3', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'IBM Plex Mono', 'Cascadia Mono', Consolas, ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
 @layer base {
+  html {
+    background-color: var(--bg-main);
+    color: var(--text-primary);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
   body {
-    background-color: #07111F;
-    color: #f8fafc;
-    font-family: Inter, system-ui, sans-serif;
+    background-color: var(--bg-main);
+    color: var(--text-primary);
+    font-family: var(--font-body);
+    margin: 0;
     overflow-x: hidden;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-heading);
+    color: var(--text-primary);
+    letter-spacing: -0.015em;
+  }
+
+  code, pre, .font-mono {
+    font-family: var(--font-mono);
+  }
+
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid var(--accent-primary);
+    outline-offset: 2px;
   }
 }
 
-/* Custom Mission Control Glassmorphism & Glows */
-.glass-panel {
-  background: rgba(15, 23, 42, 0.75);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(30, 41, 59, 0.8);
+.dg-card {
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.75rem;
+  box-shadow: 0 1px 2px rgba(23, 35, 31, 0.04);
 }
 
-.glass-panel-hover {
-  transition: all 0.25s ease-in-out;
-}
-.glass-panel-hover:hover {
-  border-color: rgba(56, 189, 248, 0.4);
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5), 0 0 15px rgba(34, 197, 94, 0.1);
+.dg-card-muted {
+  background-color: var(--bg-secondary);
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.75rem;
 }
 
-.glow-emerald {
-  box-shadow: 0 0 20px rgba(34, 197, 94, 0.25);
+.dg-dark-panel {
+  background-color: var(--surface-dark);
+  color: #F5F5F0;
+  border: 1px solid #263B32;
+  border-radius: 0.75rem;
 }
 
-.glow-amber {
-  box-shadow: 0 0 20px rgba(245, 158, 11, 0.25);
+.dg-dark-panel h1,
+.dg-dark-panel h2,
+.dg-dark-panel h3,
+.dg-dark-panel h4 {
+  color: #F5F5F0;
 }
 
-.glow-cyan {
-  box-shadow: 0 0 20px rgba(56, 189, 248, 0.25);
+.dg-input {
+  background-color: #FFFFFF;
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+  transition: border-color 0.15s ease;
 }
 
-.glow-purple {
-  box-shadow: 0 0 20px rgba(167, 139, 250, 0.25);
+.dg-input:focus {
+  border-color: var(--accent-primary);
+  outline: none;
 }
 
-.glow-red {
-  box-shadow: 0 0 20px rgba(239, 68, 68, 0.35);
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
-/* Custom Scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
+
 ::-webkit-scrollbar-track {
-  background: #07111F;
+  background: var(--bg-main);
 }
+
 ::-webkit-scrollbar-thumb {
-  background: #1E293B;
-  border-radius: 4px;
+  background: #C8D0C6;
+  border-radius: 3px;
 }
+
 ::-webkit-scrollbar-thumb:hover {
-  background: #334155;
+  background: #A9B5A7;
 }

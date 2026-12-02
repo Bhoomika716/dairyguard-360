@@ -1,3 +1,9 @@
+import os
+import sys
+
+os.environ["DAIRYGUARD_USE_LOCAL_DB"] = "1"
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
 from fastapi.testclient import TestClient
 from main import app
 

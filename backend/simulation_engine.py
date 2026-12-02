@@ -17,15 +17,15 @@ class SimulationEngine:
         self.is_demo_mode = enabled
         return self.is_demo_mode
 
-    def reset_plant(self, db: Session) -> Dict:
+    def reset_plant(self, db: Session, plant_id: int = 1) -> Dict:
         """
         Resets plant to normal healthy operational baseline state.
         """
         self.incident_active = False
         self.incident_start_time = None
 
-        # Reset machines
-        machines = db.query(models.Machine).all()
+        # Reset machines for the authorized plant
+        machines = db.query(models.Machine).filter(models.Machine.plant_id == plant_id).all()
         for m in machines:
             m.status = "NORMAL"
             m.anomaly_status = "NORMAL"
@@ -56,12 +56,16 @@ class SimulationEngine:
                 m.temperature_c = 21.5
 
         # Resolve active incident alerts
-        open_alerts = db.query(models.Alert).filter(models.Alert.status.in_(["NEW", "OPEN", "ACKNOWLEDGED"])).all()
+        open_alerts = db.query(models.Alert).filter(
+            models.Alert.plant_id == plant_id,
+            models.Alert.status.in_(["NEW", "OPEN", "ACKNOWLEDGED"])
+        ).all()
         for al in open_alerts:
             al.status = "RESOLVED"
 
         now = datetime.utcnow()
         health = models.PlantHealthScore(
+            plant_id=plant_id,
             timestamp=now,
             overall_health=89.0,
             energy_health=88.0,
@@ -72,10 +76,11 @@ class SimulationEngine:
         )
         db.add(health)
         db.commit()
+        anomaly_engine.reset_cache()
 
         return {"status": "PLANT_RESET", "message": "Plant telemetry restored to healthy operational baseline state."}
 
-    def trigger_incident(self, db: Session, scenario: str = "general") -> Dict:
+    def trigger_incident(self, db: Session, scenario: str = "general", plant_id: int = 1) -> Dict:
         """
         Triggers cascading plant incident timeline or specific scenario.
         """
@@ -84,7 +89,10 @@ class SimulationEngine:
         now = self.incident_start_time
 
         if scenario == "energy_spike" or scenario == "general":
-            chiller_b = db.query(models.Machine).filter(models.Machine.name.like("%Chiller Unit B%")).first()
+            chiller_b = db.query(models.Machine).filter(
+                models.Machine.plant_id == plant_id,
+                models.Machine.name.like("%Chiller Unit B%")
+            ).first()
             if chiller_b:
                 chiller_b.current_kw = 64.5
                 chiller_b.status = "HIGH LOAD"
@@ -95,6 +103,7 @@ class SimulationEngine:
                 chiller_b.recommended_action = "URGENT: Thermal expansion valve cavitation suspected. Stagger pasteurization load."
 
             energy_record = models.EnergyReading(
+                plant_id=plant_id,
                 timestamp=now,
                 total_kwh=118.4,
                 power_factor=0.88,
@@ -108,6 +117,7 @@ class SimulationEngine:
             db.add(energy_record)
 
             alert_energy = models.Alert(
+                plant_id=plant_id,
                 timestamp=now,
                 category="Energy",
                 severity="CRITICAL",
@@ -124,12 +134,16 @@ class SimulationEngine:
             db.add(alert_energy)
 
         if scenario == "hygiene_failure" or scenario == "general":
-            pkg_floor = db.query(models.Machine).filter(models.Machine.name.like("%Packaging Line 2%")).first()
+            pkg_floor = db.query(models.Machine).filter(
+                models.Machine.plant_id == plant_id,
+                models.Machine.name.like("%Packaging Line 2%")
+            ).first()
             if pkg_floor:
                 pkg_floor.status = "ATTENTION"
                 pkg_floor.health_score = 68.0
 
             alert_hygiene = models.Alert(
+                plant_id=plant_id,
                 timestamp=now + timedelta(seconds=3),
                 category="Hygiene",
                 severity="HIGH",
@@ -146,6 +160,7 @@ class SimulationEngine:
             db.add(alert_hygiene)
 
             violation = models.HygieneViolation(
+                plant_id=plant_id,
                 timestamp=now,
                 zone="Packaging Floor",
                 title="Sanitation Temperature & CIP Duration Breach",
@@ -156,12 +171,16 @@ class SimulationEngine:
             db.add(violation)
 
         if scenario == "packaging_surge" or scenario == "general":
-            center = db.query(models.CollectionCenter).filter(models.CollectionCenter.name.like("%Whitefield%")).first()
+            center = db.query(models.CollectionCenter).filter(
+                models.CollectionCenter.plant_id == plant_id,
+                models.CollectionCenter.name.like("%Whitefield%")
+            ).first()
             if center:
                 center.recovery_percentage = 58.0
                 center.status = "BELOW_TARGET"
 
             alert_waste = models.Alert(
+                plant_id=plant_id,
                 timestamp=now + timedelta(seconds=6),
                 category="Packaging",
                 severity="MEDIUM",
@@ -178,6 +197,7 @@ class SimulationEngine:
             db.add(alert_waste)
 
         insight = models.AIInsight(
+            plant_id=plant_id,
             timestamp=now,
             category="⚡ ENERGY & HYGIENE ANOMALY",
             severity="CRITICAL",
@@ -190,6 +210,7 @@ class SimulationEngine:
         db.add(insight)
 
         score = models.SustainabilityScore(
+            plant_id=plant_id,
             timestamp=now,
             overall_score=72.4,
             energy_score=64.0,
@@ -201,6 +222,7 @@ class SimulationEngine:
         db.add(score)
 
         health = models.PlantHealthScore(
+            plant_id=plant_id,
             timestamp=now,
             overall_health=68.5,
             energy_health=60.0,
@@ -234,7 +256,7 @@ class SimulationEngine:
             {"time": "00:18", "event": "Plant Health Index Impacted (68.5/100)", "domain": "Sustainability", "severity": "HIGH", "status": "COMPLETED"}
         ]
 
-    def generate_tick_data(self, db: Session) -> Dict:
+    def generate_tick_data(self, db: Session, plant_id: int = 1) -> Dict:
         """
         Calculates connected physical data chain:
         Higher Production -> Higher Energy & Packaging -> Higher Cleaning Demand -> Higher Waste -> Score Adjustments
@@ -264,6 +286,7 @@ class SimulationEngine:
         health_val = max(40.0, min(100.0, (sust_val * 0.5) + (hygiene_score_val * 0.3) + (85.0 if not anom_res["is_anomaly"] else 60.0) * 0.2))
 
         energy_entry = models.EnergyReading(
+            plant_id=plant_id,
             timestamp=now,
             total_kwh=round(total_kwh, 2),
             power_factor=round(random.uniform(0.92, 0.98), 2),
@@ -277,6 +300,7 @@ class SimulationEngine:
         db.add(energy_entry)
 
         prod_entry = models.ProductionRecord(
+            plant_id=plant_id,
             timestamp=now,
             line_name="Production Line A",
             volume_litres=round(base_production, 1),
@@ -286,6 +310,7 @@ class SimulationEngine:
         db.add(prod_entry)
 
         sust_entry = models.SustainabilityScore(
+            plant_id=plant_id,
             timestamp=now,
             overall_score=round(sust_val, 1),
             energy_score=round(81.0 if not anom_res["is_anomaly"] else 64.0, 1),
@@ -297,6 +322,7 @@ class SimulationEngine:
         db.add(sust_entry)
 
         health_entry = models.PlantHealthScore(
+            plant_id=plant_id,
             timestamp=now,
             overall_health=round(health_val, 1),
             energy_health=round(82.0 if not anom_res["is_anomaly"] else 60.0, 1),

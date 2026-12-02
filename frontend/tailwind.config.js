@@ -7,20 +7,25 @@ export default {
   theme: {
     extend: {
       colors: {
-        darkBg: "#07111F",
-        darkCard: "#0F172A",
-        darkHeader: "#0B1220",
-        darkBorder: "#1E293B",
-        brandPrimary: "#22C55E",
-        energyYellow: "#F59E0B",
-        hygieneBlue: "#38BDF8",
-        wastePurple: "#A78BFA",
-        criticalRed: "#EF4444",
+        bgMain: "#F5F5F0",
+        bgSecondary: "#ECEEE9",
+        bgElevated: "#FAFAF7",
+        textPrimary: "#17231F",
+        textSecondary: "#626C65",
+        brandAccent: "#176B50",
+        brandHover: "#11543E",
+        borderSubtle: "#DCE1DA",
+        darkIndustrial: "#14241E",
+        statusSuccess: "#247A50",
+        statusWarning: "#A96B16",
+        statusCritical: "#B63A3A",
       },
       fontFamily: {
-        sans: ['Inter', 'system-ui', 'sans-serif'],
+        sans: ['"Source Sans 3"', 'system-ui', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'sans-serif'],
+        heading: ['"Manrope"', 'system-ui', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'sans-serif'],
+        mono: ['"IBM Plex Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
       },
     },
   },
   plugins: [],
-}
+};

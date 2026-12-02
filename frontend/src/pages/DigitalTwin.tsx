@@ -1,195 +1,183 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  Activity, 
-  Cpu, 
-  Flame, 
-  Package, 
-  Snowflake, 
-  Truck, 
-  UserCheck, 
-  MapPin, 
-  RotateCcw, 
-  AlertTriangle,
-  Zap,
-  ChevronRight,
-  Sparkles
-} from 'lucide-react';
 import { fetchDigitalTwinTelemetry } from '../services/api';
 import type { DigitalTwinNode } from '../types';
+import { PageHeader, StatusBadge, LoadingState, ErrorState } from '../components/ui/Primitives';
+import { IconRefresh } from '../components/ui/Icons';
 
 export const DigitalTwin: React.FC = () => {
   const [nodes, setNodes] = useState<DigitalTwinNode[]>([]);
   const [selectedNode, setSelectedNode] = useState<DigitalTwinNode | null>(null);
   const [incidentActive, setIncidentActive] = useState(false);
+  const [lastUpdated, setLastUpdated] = useState<string>('');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const loadTwin = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const res = await fetchDigitalTwinTelemetry();
+      setNodes(res.nodes || []);
+      setIncidentActive(Boolean(res.incident_active));
+      setLastUpdated(res.last_updated || '');
+      if (res.nodes && res.nodes.length > 0) {
+        setSelectedNode((prev) => res.nodes.find((n: DigitalTwinNode) => n.id === prev?.id) || res.nodes[0]);
+      }
+    } catch (err: any) {
+      setError(err?.message || 'Could not load Digital Twin pipeline telemetry.');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
+    let cancelled = false;
     fetchDigitalTwinTelemetry()
       .then((res) => {
-        setNodes(res.nodes);
-        setIncidentActive(res.incident_active);
-        if (res.nodes && res.nodes.length > 0) setSelectedNode(res.nodes[0]);
+        if (cancelled) return;
+        setNodes(res.nodes || []);
+        setIncidentActive(Boolean(res.incident_active));
+        setLastUpdated(res.last_updated || '');
+        setError(null);
+        if (res.nodes && res.nodes.length > 0) {
+          setSelectedNode((prev) => res.nodes.find((n: DigitalTwinNode) => n.id === prev?.id) || res.nodes[0]);
+        }
       })
-      .catch(console.error);
+      .catch((err: any) => {
+        if (!cancelled) setError(err?.message || 'Could not load Digital Twin pipeline telemetry.');
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  const getNodeIcon = (id: string) => {
-    switch (id) {
-      case 'production': return Activity;
-      case 'processing': return Cpu;
-      case 'cleaning': return Flame;
-      case 'packaging': return Package;
-      case 'refrigeration': return Snowflake;
-      case 'distribution': return Truck;
-      case 'consumer': return UserCheck;
-      case 'collection': return MapPin;
-      case 'recycling': return RotateCcw;
-      default: return Activity;
-    }
-  };
-
-  const getStatusStyle = (status: string) => {
-    switch (status) {
-      case 'NORMAL':
-        return { border: 'border-emerald-500/40', bg: 'bg-emerald-950/20', text: 'text-emerald-400', glow: 'shadow-emerald-950/40' };
-      case 'ATTENTION':
-      case 'HIGH LOAD':
-        return { border: 'border-amber-500/50', bg: 'bg-amber-950/30', text: 'text-amber-400', glow: 'shadow-amber-950/40' };
-      case 'VIOLATION':
-      case 'BELOW TARGET':
-        return { border: 'border-rose-500/60', bg: 'bg-rose-950/40', text: 'text-rose-400', glow: 'shadow-rose-950/50' };
-      default:
-        return { border: 'border-slate-800', bg: 'bg-slate-900', text: 'text-slate-300', glow: '' };
-    }
-  };
+  if (loading && nodes.length === 0) return <LoadingState label="Synchronizing Digital Twin..." />;
+  if (error && nodes.length === 0) {
+    return <ErrorState title="Digital Twin Unavailable" message={error} onRetry={loadTwin} />;
+  }
 
   return (
-    <div className="space-y-8">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-bold text-white tracking-tight flex items-center gap-2">
-            <Activity className="h-5 w-5 text-emerald-400 animate-pulse" />
-            Digital Twin Industrial Pipeline
-          </h2>
-          <p className="text-xs text-slate-400 mt-0.5">
-            A real-time virtual copy of your physical plant — 9 pipeline stages from milk intake to recycling.
-            Click any stage to inspect live telemetry values.
-          </p>
-        </div>
-
-        <div className="flex items-center space-x-2 bg-slate-900 border border-slate-800 px-3 py-1.5 rounded-xl font-mono text-xs text-emerald-400">
-          <span className="relative flex h-2 w-2">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-            <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
-          </span>
-          <span>LIVE TELEMETRY SYNCHRONIZED</span>
-        </div>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        title="Digital Twin Process Pipeline"
+        subtitle="Nine-stage virtual representation of Alpha Dairy Plant from raw milk intake to circular polymer recovery."
+        badge="SIMULATED DIGITAL TWIN"
+        actions={
+          <div className="flex items-center gap-2">
+            {lastUpdated && (
+              <span className="font-mono text-xs text-[#626C65]">{lastUpdated}</span>
+            )}
+            <button
+              type="button"
+              onClick={loadTwin}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#DCE1DA] bg-[#FAFAF7] hover:bg-[#ECEEE9] text-xs font-semibold text-[#17231F]"
+            >
+              <IconRefresh className="h-3.5 w-3.5 text-[#176B50]" />
+              <span>Sync Telemetry</span>
+            </button>
+          </div>
+        }
+      />
 
       {incidentActive && (
-        <div className="p-4 rounded-2xl bg-gradient-to-r from-rose-950/80 via-red-900/60 to-rose-950/80 border border-rose-500/50 flex items-center justify-between shadow-xl animate-pulse">
-          <div className="flex items-center space-x-3">
-            <AlertTriangle className="h-5 w-5 text-rose-400 shrink-0" />
-            <div className="text-xs text-slate-100">
-              <strong className="text-rose-300">CASCADING PLANT INCIDENT ACTIVE:</strong> High Production volume forced Chiller Array overload & Cleaning Area sanitation temperature violation.
-            </div>
+        <div
+          role="alert"
+          className="p-4 rounded-xl bg-[#B63A3A]/10 border border-[#B63A3A]/35 flex flex-wrap items-center justify-between gap-2 text-sm"
+        >
+          <div>
+            <strong className="text-[#B63A3A]">Simulated Plant Incident Active: </strong>
+            <span className="text-[#17231F]">
+              Refrigeration thermal load and CIP cleaning sanitation stages show abnormal operating conditions.
+            </span>
           </div>
-          <span className="text-[10px] font-mono bg-rose-500 text-white px-2 py-1 rounded font-bold">CRITICAL</span>
+          <StatusBadge label="CRITICAL" />
         </div>
       )}
 
-      {/* PIPELINE CANVAS WITH CONNECTION FLOW PATHS */}
-      <div className="glass-panel p-6 rounded-3xl border border-slate-800 space-y-6 overflow-hidden">
-        <div className="flex items-center justify-between border-b border-slate-800 pb-4">
-          <span className="text-xs font-mono text-slate-400 uppercase tracking-wider">
-            Smart Dairy Manufacturing & Circular Pipeline Topology
+      {/* Interactive 9-Stage Pipeline Diagram */}
+      <section className="dg-dark-panel p-6 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#2C473C]">
+          <span className="font-mono text-xs uppercase tracking-wider text-[#95C7B3]">
+            Manufacturing &amp; Circular Flow Topology (9 Stages)
           </span>
-          <span className="text-xs text-slate-500">Click any stage node to inspect live telemetry</span>
+          <span className="text-xs text-[#C6D1CC]">Select any stage node to inspect telemetry</span>
         </div>
 
-        {/* Visual Stage Connection Flow */}
-        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4 relative">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {nodes.map((node, idx) => {
-            const Icon = getNodeIcon(node.id);
-            const style = getStatusStyle(node.status);
             const isSelected = selectedNode?.id === node.id;
-            const isAffectedByIncident = incidentActive && (node.id === 'refrigeration' || node.id === 'cleaning' || node.id === 'collection');
+            const isAlert = node.status === 'VIOLATION' || node.status === 'HIGH LOAD';
+            const isWarn = node.status === 'ATTENTION' || node.status === 'BELOW TARGET';
 
             return (
-              <div key={node.id} className="relative group">
-                <button
-                  onClick={() => setSelectedNode(node)}
-                  className={`w-full p-4 rounded-2xl border text-left transition-all relative overflow-hidden flex flex-col justify-between space-y-3 ${style.bg} ${style.border} ${
-                    isSelected ? 'ring-2 ring-emerald-400 scale-105 z-10' : 'hover:scale-[1.02]'
-                  } ${isAffectedByIncident ? 'animate-pulse border-rose-500/80 shadow-lg shadow-rose-950/60' : ''}`}
-                >
-                  <div className="flex items-start justify-between">
-                    <div className={`p-2 rounded-xl bg-slate-950 border border-slate-800 ${style.text}`}>
-                      <Icon className="h-5 w-5" />
-                    </div>
-                    <span className={`text-[9px] font-mono font-bold px-2 py-0.5 rounded uppercase border ${style.bg} ${style.text} ${style.border}`}>
-                      {node.status}
-                    </span>
-                  </div>
-
-                  <div>
-                    <div className="text-[10px] text-slate-500 font-mono">Stage 0{idx + 1}</div>
-                    <h4 className="text-xs font-bold text-slate-100 leading-tight mt-0.5">
-                      {node.title}
-                    </h4>
-                  </div>
-
-                  <div className="pt-2 border-t border-slate-800/80 flex items-center justify-between text-[10px] text-slate-400">
-                    <span>Click to inspect live telemetry</span>
-                    <ChevronRight className="h-3 w-3 text-slate-500" />
-                  </div>
-                </button>
-              </div>
+              <button
+                key={node.id}
+                type="button"
+                onClick={() => setSelectedNode(node)}
+                className={`p-4 rounded-xl border text-left transition ${isSelected
+                  ? 'bg-[#176B50] border-[#95C7B3] text-white'
+                  : isAlert
+                    ? 'bg-[#B63A3A]/20 border-[#B63A3A]/60 text-[#FAFAF7] hover:border-[#B63A3A]'
+                    : isWarn
+                      ? 'bg-[#A96B16]/15 border-[#A96B16]/50 text-[#FAFAF7] hover:border-[#A96B16]'
+                      : 'bg-[#1C3028] border-[#2C473C] text-[#FAFAF7] hover:border-[#4F7867]'
+                  }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-[11px] text-[#DCE1DA]">STAGE 0{idx + 1}</span>
+                  <span className="font-mono text-[10px] uppercase px-2 py-0.5 rounded bg-[#0F1B16] text-white">
+                    {node.status}
+                  </span>
+                </div>
+                <div className="text-sm font-bold mt-1.5">{node.title}</div>
+                <div className="mt-3 pt-2 border-t border-white/20 space-y-1 text-[11px] font-mono text-[#FAFAF7]">
+                  {Object.entries(node.telemetry)
+                    .slice(0, 2)
+                    .map(([k, v]) => (
+                      <div key={k} className="flex items-center justify-between gap-2">
+                        <span className="text-[#E4EFEA] truncate">{k}</span>
+                        <span className="font-medium shrink-0 text-white">{v}</span>
+                      </div>
+                    ))}
+                </div>
+              </button>
             );
           })}
         </div>
-      </div>
+      </section>
 
-      {/* SELECTED STAGE DETAIL INSPECTOR */}
+      {/* Selected Stage Inspector */}
       {selectedNode && (
-        <div className="glass-panel p-6 rounded-3xl border border-emerald-500/30 space-y-6">
-          <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-            <div className="flex items-center space-x-3">
-              <div className="h-8 w-8 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
-                <Zap className="h-4 w-4" />
+        <section className="dg-card p-6 space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#DCE1DA]">
+            <div>
+              <div className="font-mono text-xs uppercase text-[#626C65]">
+                Stage Identifier: {selectedNode.id.toUpperCase()}
               </div>
-              <div>
-                <h3 className="font-bold text-sm text-slate-100">{selectedNode.title}</h3>
-                <p className="text-[11px] text-slate-400 font-mono">Stage Identifier: {selectedNode.id.toUpperCase()}</p>
-              </div>
+              <h2 className="text-lg font-bold text-[#17231F]">{selectedNode.title}</h2>
             </div>
-
-            <span className={`px-3 py-1 rounded-full text-xs font-mono font-bold border ${getStatusStyle(selectedNode.status).bg} ${getStatusStyle(selectedNode.status).text} ${getStatusStyle(selectedNode.status).border}`}>
-              STATUS: {selectedNode.status}
-            </span>
+            <StatusBadge label={selectedNode.status} />
           </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
             {Object.entries(selectedNode.telemetry).map(([key, val]) => (
-              <div key={key} className="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 space-y-1">
-                <span className="text-[10px] font-mono text-slate-400 uppercase">{key}</span>
-                <div className="text-base font-bold font-mono text-white">{val}</div>
+              <div key={key} className="p-3.5 rounded-lg bg-[#F5F5F0] border border-[#DCE1DA] space-y-1">
+                <div className="font-mono text-[11px] uppercase text-[#626C65]">{key}</div>
+                <div className="font-mono text-base font-bold text-[#17231F]">{val}</div>
               </div>
             ))}
           </div>
 
-          <div className="p-4 rounded-2xl bg-slate-950 border border-emerald-500/30 space-y-2">
-            <div className="flex items-center space-x-2 text-xs font-mono text-emerald-400 font-bold">
-              <Sparkles className="h-4 w-4" />
-              <span>AI Stage Optimization Recommendation</span>
-            </div>
-            <p className="text-xs text-slate-200 leading-relaxed font-medium">
-              {selectedNode.status === 'NORMAL'
-                ? `Stage ${selectedNode.title} is running within nominal operational thresholds. No immediate action required.`
-                : `Stage ${selectedNode.title} is showing ${selectedNode.status}. Immediate inspection recommended for expansion valve pressures and wash cycle logs.`}
-            </p>
+          <div className="p-4 rounded-lg bg-[#ECEEE9] border border-[#DCE1DA] text-sm text-[#17231F]">
+            <span className="font-semibold text-[#176B50]">Operational Guidance: </span>
+            {selectedNode.status === 'NORMAL'
+              ? `${selectedNode.title} is operating within baseline limits.`
+              : `${selectedNode.title} is reporting ${selectedNode.status}. Inspect equipment load, sanitation logs, or collection transport schedules.`}
           </div>
-        </div>
+        </section>
       )}
     </div>
   );

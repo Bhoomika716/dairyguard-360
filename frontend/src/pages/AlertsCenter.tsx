@@ -1,36 +1,43 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  AlertTriangle, 
-  AlertOctagon,
-  Filter,
-  CheckCircle,
-  Info,
-  Eye,
-  CheckCircle2,
-  Clock,
-} from 'lucide-react';
-import { fetchAlerts, acknowledgeAlert, resolveAlert } from '../services/api';
-import type { AlertItem } from '../types';
-import { HelpTooltip } from '../components/ui/Tooltip';
+import {
+  fetchAlerts,
+  acknowledgeAlert,
+  resolveAlert,
+  postAlertAction,
+  fetchIncidentTimeline,
+  fetchRootCauseAnalysis,
+} from '../services/api';
+import type { AlertItem, IncidentStep, RootCauseData } from '../types';
+import { PageHeader, StatusBadge, EmptyState } from '../components/ui/Primitives';
+import { IconCheck } from '../components/ui/Icons';
 
 interface AlertsCenterProps {
-  onTriggerIncident: (scenario?: string) => void;
+  onTriggerIncident: (scenario?: string) => Promise<void> | void;
 }
+
+const ASSIGNEES = [
+  'Plant Manager',
+  'Quality Manager',
+  'Maintenance Lead',
+  'Sustainability Manager',
+];
 
 export const AlertsCenter: React.FC<AlertsCenterProps> = ({ onTriggerIncident }) => {
   const [alerts, setAlerts] = useState<AlertItem[]>([]);
+  const [timeline, setTimeline] = useState<IncidentStep[]>([]);
+  const [rootCause, setRootCause] = useState<RootCauseData | null>(null);
   const [categoryFilter, setCategoryFilter] = useState<string>('ALL');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [actionMsg, setActionMsg] = useState<string | null>(null);
 
-  const loadAlerts = () => {
-    fetchAlerts()
-      .then(setAlerts)
-      .catch(console.error);
+  const loadAll = () => {
+    fetchAlerts().then(setAlerts).catch(() => {});
+    fetchIncidentTimeline().then(setTimeline).catch(() => {});
+    fetchRootCauseAnalysis().then(setRootCause).catch(() => {});
   };
 
   useEffect(() => {
-    loadAlerts();
+    loadAll();
   }, []);
 
   const showConfirmation = (msg: string) => {
@@ -41,8 +48,18 @@ export const AlertsCenter: React.FC<AlertsCenterProps> = ({ onTriggerIncident })
   const handleAcknowledge = async (id: number, title: string) => {
     try {
       await acknowledgeAlert(id);
-      loadAlerts();
-      showConfirmation(`✓ Alert acknowledged: "${title}". An operator has seen this alert.`);
+      loadAll();
+      showConfirmation(`Alert acknowledged: "${title}".`);
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const handleAssign = async (id: number, assignee: string) => {
+    try {
+      await postAlertAction(id, 'ASSIGN', assignee);
+      loadAll();
+      showConfirmation(`Alert #${id} assigned to ${assignee}.`);
     } catch (err) {
       console.error(err);
     }
@@ -51,138 +68,82 @@ export const AlertsCenter: React.FC<AlertsCenterProps> = ({ onTriggerIncident })
   const handleResolve = async (id: number, title: string) => {
     try {
       await resolveAlert(id);
-      loadAlerts();
-      showConfirmation(`✓ Alert resolved: "${title}". Marked as addressed in the system.`);
+      loadAll();
+      showConfirmation(`Alert resolved: "${title}".`);
     } catch (err) {
       console.error(err);
     }
   };
 
-  const categories = ['ALL', 'Energy', 'Hygiene', 'Equipment', 'Packaging', 'Sustainability', 'System'];
-  const statuses = ['ALL', 'CRITICAL', 'WARNING', 'INFO', 'RESOLVED'];
+  const categories = ['ALL', 'Energy', 'Hygiene', 'Equipment', 'Packaging', 'Sustainability'];
+  const severities = ['ALL', 'CRITICAL', 'WARNING', 'INFO', 'RESOLVED'];
 
-  const filteredAlerts = alerts.filter(al => {
+  const filteredAlerts = alerts.filter((al) => {
     const matchCat = categoryFilter === 'ALL' || al.category.toLowerCase() === categoryFilter.toLowerCase();
     let matchSev = true;
     if (statusFilter === 'CRITICAL') matchSev = al.severity === 'CRITICAL';
-    else if (statusFilter === 'WARNING') matchSev = (al.severity as string) === 'HIGH' || (al.severity as string) === 'MEDIUM' || (al.severity as string) === 'WARNING';
-    else if (statusFilter === 'INFO') matchSev = al.severity === 'LOW' || al.severity === 'INFO';
+    else if (statusFilter === 'WARNING') matchSev = ['HIGH', 'MEDIUM', 'WARNING'].includes(al.severity);
+    else if (statusFilter === 'INFO') matchSev = ['LOW', 'INFO'].includes(al.severity);
     else if (statusFilter === 'RESOLVED') matchSev = al.status === 'RESOLVED';
     return matchCat && matchSev;
   });
 
-  const criticalCount = alerts.filter(a => a.severity === 'CRITICAL' && a.status !== 'RESOLVED').length;
-  const openCount = alerts.filter(a => a.status === 'NEW' || a.status === 'OPEN').length;
-  const resolvedCount = alerts.filter(a => a.status === 'RESOLVED').length;
-
-  const getSeverityBadge = (sev: string) => {
-    switch (sev) {
-      case 'CRITICAL': return 'bg-rose-500/20 text-rose-400 border-rose-500/40 animate-pulse';
-      case 'HIGH':
-      case 'WARNING': return 'bg-amber-500/20 text-amber-400 border-amber-500/40';
-      case 'MEDIUM': return 'bg-sky-500/20 text-sky-400 border-sky-500/40';
-      default: return 'bg-slate-800 text-slate-300 border-slate-700';
-    }
-  };
-
-  const formatTime = (ts: string) => {
-    if (!ts) return '—';
-    try {
-      const d = new Date(ts);
-      return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    } catch {
-      return ts;
-    }
-  };
+  const criticalCount = alerts.filter((a) => a.severity === 'CRITICAL' && a.status !== 'RESOLVED').length;
+  const openCount = alerts.filter((a) => a.status === 'NEW' || a.status === 'OPEN').length;
+  const resolvedCount = alerts.filter((a) => a.status === 'RESOLVED').length;
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-900/80 border border-slate-800 p-5 rounded-2xl">
-        <div>
-          <h2 className="text-xl font-bold text-white tracking-tight flex items-center gap-2">
-            <AlertTriangle className="h-5 w-5 text-rose-400" />
-            Smart Alert &amp; Incident Center
-          </h2>
-          <p className="text-xs text-slate-400 mt-0.5">
-            All plant alerts in one place — from live simulation telemetry. Acknowledge when seen, Resolve when fixed.
-          </p>
-        </div>
+      <PageHeader
+        title="Alerts & Incident Management"
+        subtitle="Acknowledge, assign, and resolve plant alerts, inspect incident chronology, and review database-grounded root cause analysis."
+        badge="SIMULATED INCIDENT LOG"
+        actions={
+          <button
+            type="button"
+            onClick={() => onTriggerIncident('general')}
+            className="px-4 py-2 rounded-lg bg-[#B63A3A] hover:bg-[#992E2E] text-white text-xs font-semibold transition"
+          >
+            Trigger Simulated Incident
+          </button>
+        }
+      />
 
-        <button
-          onClick={() => onTriggerIncident('general')}
-          className="flex items-center space-x-2 bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow-lg shadow-rose-950/40 border border-rose-400/40 transition"
-          title="Trigger a simulated multi-system plant incident for demonstration"
-        >
-          <AlertOctagon className="h-4 w-4 animate-pulse" />
-          <span>RUN PLANT INCIDENT</span>
-        </button>
-      </div>
-
-      {/* Summary KPIs */}
-      <div className="grid grid-cols-3 gap-3 text-xs">
-        <div className="bg-slate-900/90 border border-rose-500/30 rounded-xl p-3 text-center space-y-0.5">
-          <div className="text-2xl font-black text-rose-400 font-mono">{criticalCount}</div>
-          <div className="text-slate-400">Critical / Unresolved</div>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="dg-card p-4">
+          <div className="font-mono text-xs uppercase text-[#626C65]">Critical Unresolved</div>
+          <div className="text-2xl font-bold font-mono text-[#B63A3A] mt-1">{criticalCount}</div>
         </div>
-        <div className="bg-slate-900/90 border border-amber-500/30 rounded-xl p-3 text-center space-y-0.5">
-          <div className="text-2xl font-black text-amber-400 font-mono">{openCount}</div>
-          <div className="text-slate-400">Open (needs action)</div>
+        <div className="dg-card p-4">
+          <div className="font-mono text-xs uppercase text-[#626C65]">Open (Action Needed)</div>
+          <div className="text-2xl font-bold font-mono text-[#A96B16] mt-1">{openCount}</div>
         </div>
-        <div className="bg-slate-900/90 border border-emerald-500/30 rounded-xl p-3 text-center space-y-0.5">
-          <div className="text-2xl font-black text-emerald-400 font-mono">{resolvedCount}</div>
-          <div className="text-slate-400">Resolved</div>
+        <div className="dg-card p-4">
+          <div className="font-mono text-xs uppercase text-[#626C65]">Resolved</div>
+          <div className="text-2xl font-bold font-mono text-[#247A50] mt-1">{resolvedCount}</div>
         </div>
       </div>
 
-      {/* Acknowledge vs Resolve explanation */}
-      <div className="bg-slate-900/60 border border-slate-800 rounded-xl px-4 py-3 flex flex-col sm:flex-row gap-4 text-xs">
-        <div className="flex items-start gap-2 flex-1">
-          <Eye className="h-4 w-4 text-amber-400 mt-0.5 shrink-0" />
-          <div>
-            <span className="font-bold text-amber-300">Acknowledge</span>
-            <p className="text-slate-400 mt-0.5">Marks that an operator has seen this alert. The issue is still active and requires further action.</p>
-          </div>
-        </div>
-        <div className="hidden sm:block w-px bg-slate-700" />
-        <div className="flex items-start gap-2 flex-1">
-          <CheckCircle2 className="h-4 w-4 text-emerald-400 mt-0.5 shrink-0" />
-          <div>
-            <span className="font-bold text-emerald-300">Resolve</span>
-            <p className="text-slate-400 mt-0.5">Marks the alert as addressed and no longer active. Only resolve once the issue has actually been fixed.</p>
-          </div>
-        </div>
-        <div className="hidden sm:block w-px bg-slate-700" />
-        <div className="flex items-start gap-2">
-          <Info className="h-4 w-4 text-sky-400 mt-0.5 shrink-0" />
-          <div>
-            <span className="font-bold text-sky-300">All data is LIVE SIMULATED</span>
-            <p className="text-slate-400 mt-0.5">No real plant systems are connected. Alerts are generated by the simulation engine.</p>
-          </div>
-        </div>
-      </div>
-
-      {/* Confirmation message */}
       {actionMsg && (
-        <div className="flex items-center gap-2 bg-emerald-950/40 border border-emerald-500/30 rounded-xl px-4 py-3 text-xs text-emerald-300">
-          <CheckCircle className="h-4 w-4 shrink-0" />
+        <div role="status" className="p-3 rounded-lg bg-[#247A50]/10 border border-[#247A50]/25 text-xs text-[#247A50] font-medium flex items-center gap-2">
+          <IconCheck className="h-4 w-4" />
           <span>{actionMsg}</span>
         </div>
       )}
 
-      {/* Category & Status Filter Bar */}
-      <div className="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between bg-slate-900/90 border border-slate-800 p-3 rounded-xl text-xs">
-        <div className="flex items-center space-x-1.5 overflow-x-auto pb-1 md:pb-0">
-          <Filter className="h-3.5 w-3.5 text-slate-500 mr-1 shrink-0" />
-          <span className="text-slate-500 text-[10px] uppercase font-mono mr-1">Category:</span>
+      {/* Filter Bar */}
+      <div className="dg-card p-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3 text-xs">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="font-mono text-[11px] uppercase text-[#626C65] mr-1">Category:</span>
           {categories.map((cat) => (
             <button
               key={cat}
+              type="button"
               onClick={() => setCategoryFilter(cat)}
-              className={`px-2.5 py-1 rounded-lg font-mono font-medium transition ${
+              className={`px-2.5 py-1 rounded-md font-mono transition ${
                 categoryFilter === cat
-                  ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-bold'
-                  : 'text-slate-400 hover:text-slate-200'
+                  ? 'bg-[#176B50] text-white font-semibold'
+                  : 'bg-[#ECEEE9] text-[#626C65] hover:text-[#17231F]'
               }`}
             >
               {cat}
@@ -190,16 +151,17 @@ export const AlertsCenter: React.FC<AlertsCenterProps> = ({ onTriggerIncident })
           ))}
         </div>
 
-        <div className="flex items-center space-x-1.5 overflow-x-auto pt-1 md:pt-0 border-t md:border-t-0 border-slate-800">
-          <span className="text-slate-500 text-[10px] uppercase font-mono mr-1">Severity:</span>
-          {statuses.map((st) => (
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="font-mono text-[11px] uppercase text-[#626C65] mr-1">Filter:</span>
+          {severities.map((st) => (
             <button
               key={st}
+              type="button"
               onClick={() => setStatusFilter(st)}
-              className={`px-2.5 py-1 rounded-lg font-mono font-medium transition ${
+              className={`px-2.5 py-1 rounded-md font-mono transition ${
                 statusFilter === st
-                  ? 'bg-sky-500/20 text-sky-300 border border-sky-500/40 font-bold'
-                  : 'text-slate-400 hover:text-slate-200'
+                  ? 'bg-[#176B50] text-white font-semibold'
+                  : 'bg-[#ECEEE9] text-[#626C65] hover:text-[#17231F]'
               }`}
             >
               {st}
@@ -209,112 +171,141 @@ export const AlertsCenter: React.FC<AlertsCenterProps> = ({ onTriggerIncident })
       </div>
 
       {/* Alerts Table */}
-      <div className="bg-slate-900/90 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-slate-950/80 text-slate-400 font-mono text-[10px] uppercase border-b border-slate-800">
-              <tr>
-                <th className="py-3 px-4">Category</th>
-                <th className="py-3 px-4">Severity</th>
-                <th className="py-3 px-4">
-                  <div className="flex items-center gap-1">
-                    Alert &amp; What Happened
-                    <HelpTooltip content="Each alert shows what occurred and why it matters for your plant." side="right" />
-                  </div>
-                </th>
-                <th className="py-3 px-4">Affected Area</th>
-                <th className="py-3 px-4">What to Do</th>
-                <th className="py-3 px-4">
-                  <div className="flex items-center gap-1">
-                    <Clock className="h-3 w-3" /> Time
-                  </div>
-                </th>
-                <th className="py-3 px-4">Status</th>
-                <th className="py-3 px-4 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-800/60">
-              {filteredAlerts.length === 0 ? (
+      <section className="dg-card overflow-hidden">
+        {filteredAlerts.length === 0 ? (
+          <div className="p-6">
+            <EmptyState
+              title="No alerts match the active filters"
+              description="Adjust category/severity filters or trigger a simulated incident to test alert management."
+            />
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-[#ECEEE9] border-b border-[#DCE1DA] font-mono uppercase text-[#626C65]">
                 <tr>
-                  <td colSpan={8} className="py-12 text-center">
-                    <CheckCircle2 className="h-8 w-8 text-emerald-500/40 mx-auto mb-3" />
-                    <p className="text-slate-400 font-medium text-sm">No alerts match the selected filters.</p>
-                    <p className="text-slate-600 text-xs mt-1">
-                      {categoryFilter === 'ALL' && statusFilter === 'ALL'
-                        ? 'No active alerts — your plant is running cleanly. Use the Demo Control Bar to trigger a simulated incident.'
-                        : 'Try changing the category or severity filter to see other alerts.'}
-                    </p>
-                  </td>
+                  <th className="py-3 px-4">Category</th>
+                  <th className="py-3 px-3">Severity</th>
+                  <th className="py-3 px-4">Alert Details</th>
+                  <th className="py-3 px-3">Assigned To</th>
+                  <th className="py-3 px-3">Time</th>
+                  <th className="py-3 px-3">Status</th>
+                  <th className="py-3 px-4 text-right">Actions</th>
                 </tr>
-              ) : (
-                filteredAlerts.map((al) => (
-                  <tr key={al.id} className="hover:bg-slate-800/40 transition">
-                    <td className="py-3.5 px-4 font-mono font-bold text-slate-200">{al.category}</td>
-                    <td className="py-3.5 px-4">
-                      <span className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase border ${getSeverityBadge(al.severity)}`}>
-                        {al.severity}
-                      </span>
+              </thead>
+              <tbody className="divide-y divide-[#DCE1DA]">
+                {filteredAlerts.map((al) => (
+                  <tr key={al.id} className="hover:bg-[#ECEEE9]/40">
+                    <td className="py-3 px-4 font-mono font-semibold text-[#17231F]">{al.category}</td>
+                    <td className="py-3 px-3">
+                      <StatusBadge label={al.severity} />
                     </td>
-                    <td className="py-3.5 px-4 max-w-xs">
-                      <div className="font-bold text-slate-100">{al.title}</div>
-                      <p className="text-[11px] text-slate-400 mt-0.5 leading-tight">{al.message}</p>
+                    <td className="py-3 px-4 max-w-sm">
+                      <div className="font-semibold text-[#17231F]">{al.title}</div>
+                      <p className="text-[#626C65] mt-0.5">{al.message}</p>
                     </td>
-                    <td className="py-3.5 px-4 font-mono text-slate-300">
-                      <span className="bg-slate-800 px-2 py-0.5 rounded border border-slate-700 text-[11px]">
-                        {al.affected_target || 'Plant Wide'}
-                      </span>
+                    <td className="py-3 px-3">
+                      <select
+                        aria-label={`Assign alert ${al.title}`}
+                        value={al.assigned_to || 'Plant Manager'}
+                        disabled={al.status === 'RESOLVED'}
+                        onChange={(e) => handleAssign(al.id, e.target.value)}
+                        className="dg-input px-2 py-1 text-xs"
+                      >
+                        {ASSIGNEES.map((person) => (
+                          <option key={person} value={person}>
+                            {person}
+                          </option>
+                        ))}
+                      </select>
                     </td>
-                    <td className="py-3.5 px-4 text-slate-300 max-w-xs text-[11px] leading-tight">
-                      {al.recommended_action ? (
-                        <span className="text-emerald-400">{al.recommended_action}</span>
-                      ) : (
-                        <span className="text-slate-500 font-mono">Inspect logs</span>
-                      )}
+                    <td className="py-3 px-3 font-mono text-[#626C65] whitespace-nowrap">{al.timestamp}</td>
+                    <td className="py-3 px-3">
+                      <StatusBadge label={al.status} />
                     </td>
-                    <td className="py-3.5 px-4 font-mono text-slate-500 text-[10px] whitespace-nowrap">
-                      {formatTime(al.timestamp)}
-                    </td>
-                    <td className="py-3.5 px-4 font-mono text-[11px]">
-                      <span className={`px-2 py-0.5 rounded font-bold ${
-                        al.status === 'NEW' || al.status === 'OPEN' ? 'text-rose-400 bg-rose-500/10 border border-rose-500/30' :
-                        al.status === 'ACKNOWLEDGED' ? 'text-amber-400 bg-amber-500/10 border border-amber-500/30' :
-                        'text-emerald-400 bg-emerald-500/10 border border-emerald-500/30'
-                      }`}>
-                        {al.status}
-                      </span>
-                    </td>
-                    <td className="py-3.5 px-4 text-right space-x-1.5 whitespace-nowrap">
+                    <td className="py-3 px-4 text-right whitespace-nowrap space-x-1.5">
                       {(al.status === 'NEW' || al.status === 'OPEN') && (
                         <button
+                          type="button"
                           onClick={() => handleAcknowledge(al.id, al.title)}
-                          className="px-2.5 py-1 rounded bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-[10px] font-mono font-bold transition"
-                          title="I have seen this alert — it still needs attention"
+                          className="px-2.5 py-1 rounded border border-[#DCE1DA] bg-[#FAFAF7] hover:bg-[#ECEEE9] text-[#17231F] font-medium"
                         >
                           Acknowledge
                         </button>
                       )}
                       {al.status !== 'RESOLVED' && (
                         <button
+                          type="button"
                           onClick={() => handleResolve(al.id, al.title)}
-                          className="px-2.5 py-1 rounded bg-emerald-600/30 hover:bg-emerald-600/50 text-emerald-300 border border-emerald-500/40 text-[10px] font-mono font-bold transition"
-                          title="The issue has been fixed — mark as resolved"
+                          className="px-2.5 py-1 rounded bg-[#176B50] hover:bg-[#11543E] text-white font-semibold"
                         >
                           Resolve
                         </button>
                       )}
-                      {al.status === 'RESOLVED' && (
-                        <span className="text-slate-500 text-[10px] font-mono flex items-center justify-end gap-1">
-                          <CheckCircle className="h-3 w-3 text-emerald-500" /> Resolved
-                        </span>
-                      )}
                     </td>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      {/* Incident Timeline & Root Cause Analysis */}
+      <section className="grid lg:grid-cols-2 gap-6">
+        <div className="dg-card p-5 space-y-4 min-w-0">
+          <div className="flex items-center justify-between pb-2 border-b border-[#DCE1DA]">
+            <h2 className="text-base font-bold text-[#17231F]">Cascading Incident Timeline</h2>
+            <span className="font-mono text-[11px] text-[#626C65]">Reference Scenario</span>
+          </div>
+          <div className="space-y-2.5 text-xs">
+            {timeline.map((step, i) => (
+              <div key={i} className="p-3 rounded-lg bg-[#F5F5F0] border border-[#DCE1DA] flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <span className="font-mono font-semibold text-[#176B50]">{step.time}</span>
+                  <div>
+                    <div className="font-semibold text-[#17231F]">{step.event}</div>
+                    <div className="text-[#626C65]">{step.domain}</div>
+                  </div>
+                </div>
+                <StatusBadge label={step.severity} />
+              </div>
+            ))}
+          </div>
         </div>
-      </div>
+
+        {rootCause && (
+          <div className="dg-card p-5 space-y-4 min-w-0">
+            <div className="flex items-center justify-between pb-2 border-b border-[#DCE1DA]">
+              <h2 className="text-base font-bold text-[#17231F]">AI Root Cause Analysis</h2>
+              <span className="font-mono text-[11px] text-[#626C65]">
+                {rootCause.reasoning_source || 'DETERMINISTIC_DB_RULES'}
+              </span>
+            </div>
+
+            <div className="space-y-3 text-xs">
+              <div className="p-3 rounded-lg bg-[#F5F5F0] border border-[#DCE1DA]">
+                <div className="font-mono uppercase text-[10px] text-[#626C65] mb-1">What Happened</div>
+                <p className="text-[#17231F] font-medium">{rootCause.what_happened}</p>
+              </div>
+              <div className="p-3 rounded-lg bg-[#F5F5F0] border border-[#DCE1DA]">
+                <div className="font-mono uppercase text-[10px] text-[#626C65] mb-1">Contributing Mechanism</div>
+                <p className="text-[#17231F]">{rootCause.why_did_it_happen}</p>
+              </div>
+              <div className="p-3 rounded-lg bg-[#ECEEE9] border border-[#DCE1DA]">
+                <div className="font-mono uppercase text-[10px] text-[#176B50] font-semibold mb-1">
+                  Recommended Actions
+                </div>
+                <ul className="space-y-1 text-[#17231F]">
+                  {rootCause.recommended_actions.map((a, idx) => (
+                    <li key={idx}>{a}</li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </div>
+        )}
+      </section>
     </div>
   );
 };

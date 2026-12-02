@@ -1,115 +1,185 @@
 import React from 'react';
-import { 
-  Bell, 
-  User, 
-  Building2, 
-  Clock, 
-  Sparkles,
-  Zap
-} from 'lucide-react';
-import type { RoleType } from '../../types';
+import type { AuthUser, RoleType } from '../../types';
+import { isStaffRole } from '../../utils/rbac';
+import { IconBell, IconMenu, IconMessage, IconShield } from '../ui/Icons';
 
 interface HeaderProps {
+  authUser: AuthUser | null;
   currentRole: RoleType;
   onRoleChange: (role: RoleType) => void;
   onOpenAIChat: () => void;
+  onOpenAlerts: () => void;
+  onOpenProfile: () => void;
+  onSignOut: () => void;
+  onNavigateLanding: () => void;
+  onToggleMobileMenu: () => void;
+  pageTitle: string;
   unreadAlertsCount: number;
   lastUpdated: string;
-  isLive: boolean;
+  plantStatus: string;
 }
 
 export const Header: React.FC<HeaderProps> = ({
+  authUser,
   currentRole,
   onRoleChange,
   onOpenAIChat,
+  onOpenAlerts,
+  onOpenProfile,
+  onSignOut,
+  onNavigateLanding,
+  onToggleMobileMenu,
+  pageTitle,
   unreadAlertsCount,
   lastUpdated,
-  isLive
+  plantStatus,
 }) => {
+  const isIncident = plantStatus.includes('INCIDENT');
+  const staffUser = isStaffRole(authUser?.role);
+  const canViewAlerts =
+    authUser?.role === 'plant_manager' ||
+    authUser?.role === 'quality_manager' ||
+    authUser?.role === 'maintenance_manager';
+  const isPlantManager = authUser?.role === 'plant_manager';
+
   return (
-    <header className="sticky top-0 z-30 h-16 bg-[#0B1220]/90 backdrop-blur-md border-b border-slate-800/80 px-4 flex items-center justify-between shadow-lg">
-      <div className="flex items-center space-x-6">
-        <div className="flex items-center space-x-3">
-          <div className="h-9 w-9 rounded-xl bg-gradient-to-tr from-emerald-500 to-teal-400 p-0.5 flex items-center justify-center shadow-lg shadow-emerald-500/20">
-            <div className="h-full w-full bg-[#07111F] rounded-[10px] flex items-center justify-center">
-              <Zap className="h-5 w-5 text-emerald-400" />
-            </div>
-          </div>
-          <div>
-            <h1 className="font-bold text-base tracking-wider bg-gradient-to-r from-white via-slate-200 to-slate-400 bg-clip-text text-transparent">
-              DAIRYGUARD 360
-            </h1>
-            <p className="text-[10px] text-emerald-400 font-mono tracking-widest uppercase">
-              Smart Command Center
-            </p>
-          </div>
-        </div>
-
-        <div className="hidden md:flex items-center space-x-2 bg-slate-900/80 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-slate-300">
-          <Building2 className="h-3.5 w-3.5 text-emerald-400" />
-          <span className="font-medium text-slate-200">Alpha Plant - Sector 4</span>
-          <span className="text-slate-600">|</span>
-          <span className="text-slate-400 font-mono text-[11px]">PLANT-IND-01</span>
-        </div>
-      </div>
-
-      <div className="hidden lg:flex items-center space-x-4 bg-slate-900/50 border border-slate-800/60 rounded-full px-4 py-1">
-        <div className="flex items-center space-x-2">
-          <span className="relative flex h-2.5 w-2.5">
-            <span className={`animate-ping absolute inline-flex h-full w-full rounded-full ${isLive ? 'bg-emerald-400 opacity-75' : 'bg-amber-400 opacity-75'}`}></span>
-            <span className={`relative inline-flex rounded-full h-2.5 w-2.5 ${isLive ? 'bg-emerald-500' : 'bg-amber-500'}`}></span>
-          </span>
-          <span className="font-mono text-xs font-semibold text-emerald-400 uppercase tracking-wide">
-            LIVE SYSTEM OPERATIONAL
-          </span>
-        </div>
-        <div className="text-slate-600 text-xs">•</div>
-        <div className="flex items-center space-x-1 text-slate-400 text-xs font-mono">
-          <Clock className="h-3 w-3 text-slate-500" />
-          <span>{lastUpdated || '22:57 UTC'}</span>
-        </div>
-      </div>
-
-      <div className="flex items-center space-x-3">
-        <div className="relative">
-          <select
-            value={currentRole}
-            onChange={(e) => onRoleChange(e.target.value as RoleType)}
-            className="bg-slate-900/90 border border-slate-700/80 text-xs text-slate-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-emerald-500 cursor-pointer font-medium"
-          >
-            <option value="Plant Manager">👔 Plant Manager</option>
-            <option value="Sustainability Manager">🌱 Sustainability Manager</option>
-            <option value="Quality Manager">🧼 Quality Manager</option>
-            <option value="Maintenance Manager">🔧 Maintenance Manager</option>
-            <option value="Consumer">♻️ Consumer Portal</option>
-          </select>
-        </div>
+    <header className="sticky top-0 z-30 min-h-16 bg-[#FAFAF7]/95 backdrop-blur-sm border-b border-[#DCE1DA] px-3 sm:px-4 lg:px-6 py-2 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 sm:gap-3">
+      <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+        <button
+          type="button"
+          onClick={onToggleMobileMenu}
+          aria-label="Toggle navigation menu"
+          className="lg:hidden p-2 rounded-lg border border-[#DCE1DA] bg-[#F5F5F0] text-[#17231F] hover:bg-[#ECEEE9] transition"
+        >
+          <IconMenu className="h-4 w-4" />
+        </button>
 
         <button
-          onClick={onOpenAIChat}
-          className="flex items-center space-x-1.5 bg-gradient-to-r from-emerald-600/90 to-teal-600/90 hover:from-emerald-500 hover:to-teal-500 text-white text-xs px-3 py-1.5 rounded-lg shadow-md shadow-emerald-900/30 transition-all font-medium border border-emerald-400/30"
+          type="button"
+          onClick={onNavigateLanding}
+          className="flex items-center gap-2.5 text-left group shrink-0"
         >
-          <Sparkles className="h-3.5 w-3.5 animate-pulse text-emerald-200" />
-          <span className="hidden sm:inline">AI Advisor</span>
-        </button>
-
-        <button className="relative p-2 rounded-lg bg-slate-900 border border-slate-800 text-slate-400 hover:text-slate-200 hover:border-slate-700 transition">
-          <Bell className="h-4 w-4" />
-          {unreadAlertsCount > 0 && (
-            <span className="absolute -top-1 -right-1 h-4 w-4 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center animate-bounce">
-              {unreadAlertsCount}
-            </span>
-          )}
-        </button>
-
-        <div className="hidden sm:flex items-center space-x-2 pl-2 border-l border-slate-800">
-          <div className="h-7 w-7 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-300">
-            <User className="h-4 w-4 text-emerald-400" />
+          <div className="h-8 w-8 rounded-lg bg-[#176B50] flex items-center justify-center text-white font-heading font-bold text-xs tracking-tight">
+            DG
           </div>
-          <span className="text-[10px] bg-slate-800 text-slate-400 px-1.5 py-0.5 rounded border border-slate-700 font-mono" title="Demo Authentication Active">
-            DEMO AUTH
+          <div className="hidden sm:block">
+            <div className="font-heading font-bold text-sm tracking-tight text-[#17231F] leading-none">
+              DairyGuard 360
+            </div>
+            <div className="text-[11px] font-mono text-[#626C65] mt-0.5">
+              {authUser?.plant_id ? `PLANT-IND-0${authUser.plant_id}` : 'PUBLIC PORTAL'}
+            </div>
+          </div>
+        </button>
+
+        <div className="hidden md:block h-5 w-px bg-[#DCE1DA]" aria-hidden="true" />
+
+        <div className="hidden md:flex items-center gap-2 min-w-0">
+          <span className="text-sm font-semibold text-[#17231F] truncate">{pageTitle}</span>
+          <span className="text-xs text-[#626C65] hidden xl:inline truncate">
+            Alpha Dairy Plant, Sector 4
           </span>
         </div>
+      </div>
+
+      <div className="flex items-center flex-wrap sm:flex-nowrap gap-1.5 sm:gap-2.5 min-w-0">
+        {staffUser && (
+          <div
+            className={`hidden xl:inline-flex items-center gap-2 px-3 py-1 rounded-md border text-xs font-mono ${
+              isIncident
+                ? 'bg-[#B63A3A]/10 border-[#B63A3A]/30 text-[#B63A3A]'
+                : 'bg-[#ECEEE9] border-[#DCE1DA] text-[#17231F]'
+            }`}
+          >
+            <span
+              className={`h-2 w-2 rounded-full ${isIncident ? 'bg-[#B63A3A]' : 'bg-[#247A50]'}`}
+              aria-hidden="true"
+            />
+            <span className="font-medium">
+              {isIncident ? 'SIMULATED INCIDENT' : 'SIMULATED TELEMETRY'}
+            </span>
+            <span className="text-[#626C65]">{lastUpdated}</span>
+          </div>
+        )}
+
+        {isPlantManager ? (
+          <div className="flex items-center gap-1 min-w-0">
+            <label htmlFor="role-view-select" className="sr-only">
+              Plant Manager UI Perspective View
+            </label>
+            <select
+              id="role-view-select"
+              value={currentRole}
+              onChange={(e) => onRoleChange(e.target.value as RoleType)}
+              title="Plant Manager UI Perspective Switcher (display preference only; server RBAC remains Plant Manager)"
+              className="dg-input px-2 sm:px-2.5 py-1.5 text-[11px] sm:text-xs font-medium min-w-[132px]"
+            >
+              <option value="Plant Manager">Plant Manager</option>
+              <option value="Sustainability Manager">Sustainability View</option>
+              <option value="Quality Manager">Quality View</option>
+              <option value="Maintenance Manager">Maintenance View</option>
+              <option value="Consumer">Consumer View</option>
+            </select>
+          </div>
+        ) : (
+          authUser && (
+            <span
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[#DCE1DA] bg-[#ECEEE9] text-[11px] font-medium text-[#17231F]"
+              title="Server-verified role assignment"
+            >
+              <IconShield className="h-3 w-3 text-[#176B50]" />
+              <span>{authUser.role_label}</span>
+            </span>
+          )
+        )}
+
+        {staffUser && (
+          <button
+            type="button"
+            onClick={onOpenAIChat}
+            aria-label="Open AI Advisor"
+            className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-[#176B50] hover:bg-[#11543E] text-white text-xs font-semibold transition"
+          >
+            <IconMessage className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">AI Advisor</span>
+          </button>
+        )}
+
+        {canViewAlerts && (
+          <button
+            type="button"
+            onClick={onOpenAlerts}
+            aria-label={`Open alerts center (${unreadAlertsCount} active)`}
+            className="relative p-2 rounded-lg border border-[#DCE1DA] bg-[#F5F5F0] text-[#17231F] hover:bg-[#ECEEE9] transition"
+          >
+            <IconBell className="h-4 w-4" />
+            {unreadAlertsCount > 0 && (
+              <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#B63A3A] text-white font-mono text-[10px] font-semibold flex items-center justify-center">
+                {unreadAlertsCount}
+              </span>
+            )}
+          </button>
+        )}
+
+        {authUser && (
+          <>
+            <button
+              type="button"
+              onClick={onOpenProfile}
+              title={`Signed in as ${authUser.email} (${authUser.role})`}
+              className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#DCE1DA] bg-[#F5F5F0] hover:bg-[#ECEEE9] text-xs font-medium text-[#17231F] transition max-w-[150px]"
+            >
+              <span className="truncate">{authUser.full_name}</span>
+            </button>
+            <button
+              type="button"
+              onClick={onSignOut}
+              className="px-2.5 py-1.5 rounded-lg border border-[#DCE1DA] bg-[#FAFAF7] hover:bg-[#ECEEE9] text-[11px] sm:text-xs font-semibold text-[#17231F] transition shrink-0"
+            >
+              Sign Out
+            </button>
+          </>
+        )}
       </div>
     </header>
   );
