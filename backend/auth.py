@@ -40,14 +40,11 @@ _jwks_client_cache = {}
 
 def get_auth_provider_mode() -> str:
     """
-    Returns SUPABASE_AUTH when Supabase issuer/secret or JWKS is configured;
-    otherwise returns LOCAL_DEV_JWT for isolated local development/testing.
+    Returns SUPABASE_AUTH when SUPABASE_URL (which auto-derives JWKS) or explicit
+    JWT secret/JWKS settings are configured; otherwise returns LOCAL_DEV_JWT for
+    isolated local development/testing.
     """
-    if (os.getenv("SUPABASE_URL") or "").strip() and (
-        (os.getenv("SUPABASE_JWT_SECRET") or "").strip()
-        or (os.getenv("SUPABASE_JWKS_URL") or "").strip()
-        or (os.getenv("SUPABASE_ANON_KEY") or "").strip()
-    ):
+    if (os.getenv("SUPABASE_URL") or "").strip():
         return "SUPABASE_AUTH"
     return "LOCAL_DEV_JWT"
 
@@ -182,7 +179,11 @@ def create_access_token(
 
 def _get_jwks_client(jwks_url: str):
     if jwks_url not in _jwks_client_cache:
-        _jwks_client_cache[jwks_url] = jwt.PyJWKClient(jwks_url, cache_keys=True)
+        _jwks_client_cache[jwks_url] = jwt.PyJWKClient(
+            jwks_url,
+            cache_keys=True,
+            headers={"User-Agent": "DairyGuard360/1.1"},
+        )
     return _jwks_client_cache[jwks_url]
 
 
@@ -218,7 +219,7 @@ def verify_jwt_token(token: str, db: Optional[Session] = None) -> dict:
             if alg.startswith("HS") and supa_secret:
                 key = supa_secret
                 allowed_algs = ["HS256"]
-            elif jwks_url and alg in {"RS256", "ES256"}:
+            elif jwks_url and alg in {"RS256", "ES256", "EdDSA"}:
                 signing_key = _get_jwks_client(jwks_url).get_signing_key_from_jwt(token)
                 key = signing_key.key
                 allowed_algs = [alg]

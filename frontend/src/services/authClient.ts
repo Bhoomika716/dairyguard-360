@@ -163,10 +163,14 @@ export async function signInWithCredentials(email: string, password: string): Pr
 export async function registerConsumerAccount(fullName: string, email: string, password: string): Promise<{ user: AuthUser | null; needsEmailVerification?: boolean; providerMode: AuthProviderMode }> {
   const client = getSupabaseClient();
   if (client) {
+    const emailRedirectTo = typeof window !== 'undefined' ? `${window.location.origin}/login` : undefined;
     const { data, error } = await client.auth.signUp({
       email,
       password,
-      options: { data: { full_name: fullName } },
+      options: {
+        data: { full_name: fullName },
+        ...(emailRedirectTo ? { emailRedirectTo } : {}),
+      },
     });
     if (error) {
       throw new Error(error.message);

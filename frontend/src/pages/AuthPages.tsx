@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import type { AuthConfig, AuthUser } from '../types';
 import {
+  isSupabaseClientConfigured,
   signInWithCredentials,
   registerConsumerAccount,
   requestPasswordReset,
@@ -47,7 +48,12 @@ export const AuthPages: React.FC<AuthPagesProps> = ({
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [devPreviewToken, setDevPreviewToken] = useState<string | null>(null);
 
-  const isLocalDevMode = authConfig?.provider_mode === 'LOCAL_DEV_JWT';
+  const isLocalDevMode = Boolean(
+    !isSupabaseClientConfigured() &&
+      authConfig?.provider_mode === 'LOCAL_DEV_JWT' &&
+      authConfig?.local_dev_jwt_enabled &&
+      ['development', 'dev', 'local', 'test'].includes((authConfig?.environment || '').toLowerCase())
+  );
 
   const switchMode = (nextTab: string) => {
     setErrorMsg(null);

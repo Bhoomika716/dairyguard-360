@@ -359,8 +359,8 @@ export function App() {
     if (frontendMode !== authConfig.provider_mode) {
       return `Authentication mode mismatch: frontend is set to ${frontendMode} while backend is in ${authConfig.provider_mode}. Align VITE_SUPABASE_* and backend SUPABASE_* environment variables.`;
     }
-    if (authConfig.environment === 'production' && !authConfig.supabase_configured) {
-      return 'Backend is in production mode without Supabase Auth configuration. Sign-in is unavailable until SUPABASE_* secrets are configured.';
+    if ((authConfig.environment === 'production' || authConfig.environment === 'staging') && !authConfig.supabase_configured) {
+      return `Backend is in ${authConfig.environment} mode without Supabase Auth configuration. Sign-in is unavailable until SUPABASE_* environment variables are configured.`;
     }
     return null;
   })();
