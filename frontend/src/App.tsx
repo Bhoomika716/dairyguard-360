@@ -186,6 +186,15 @@ export function App() {
         setAuthUser(user);
         if (user) {
           setDemoRolePreference(ROLE_CODE_TO_LABEL[user.role] || 'Consumer');
+          setActiveTab((curr) => {
+            if (['login', 'register', 'forgot-password', 'reset-password'].includes(curr)) {
+              return DEFAULT_TAB_BY_ROLE[user.role];
+            }
+            if (!isTabPublic(curr) && !canRoleAccessTab(user.role, curr)) {
+              return DEFAULT_TAB_BY_ROLE[user.role];
+            }
+            return curr;
+          });
         }
       })
       .finally(() => {
@@ -230,10 +239,13 @@ export function App() {
       setSessionNotice(null);
       setDemoRolePreference(ROLE_CODE_TO_LABEL[user.role] || 'Consumer');
 
+      const roleDefault = DEFAULT_TAB_BY_ROLE[user.role];
       const preferred =
-        intendedTab && canRoleAccessTab(user.role, intendedTab)
+        intendedTab &&
+        intendedTab !== 'landing' &&
+        canRoleAccessTab(user.role, intendedTab)
           ? intendedTab
-          : DEFAULT_TAB_BY_ROLE[user.role];
+          : roleDefault;
       setIntendedTab(null);
       setActiveTab(preferred);
     },

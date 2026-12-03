@@ -526,10 +526,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   </div>
                   <button
                     type="button"
-                    onClick={() => onNavigate('dashboard')}
+                    onClick={() => onNavigate(authUser ? defaultWorkspaceTab : 'dashboard')}
                     className="shrink-0 px-3.5 py-2 rounded-lg bg-[#176B50] hover:bg-[#11543E] text-white text-xs font-semibold transition"
                   >
-                    Open Command Center
+                    {authUser?.role === 'consumer' ? 'Open Consumer Portal' : 'Open Command Center'}
                   </button>
                 </div>
               ) : (
@@ -1035,10 +1035,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <div>
               <button
                 type="button"
-                onClick={() => onNavigate('dashboard')}
+                onClick={() => onNavigate(authUser ? defaultWorkspaceTab : 'dashboard')}
                 className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-[#176B50] hover:bg-[#11543E] text-white text-sm font-semibold transition"
               >
-                <span>Launch Live Dashboard</span>
+                <span>{authUser?.role === 'consumer' ? 'Open Consumer Portal' : 'Launch Live Dashboard'}</span>
                 <IconArrowRight className="h-4 w-4" />
               </button>
             </div>
