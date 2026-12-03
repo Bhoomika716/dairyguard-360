@@ -181,6 +181,18 @@ export const LandingPage: React.FC<LandingPageProps> = ({
     }
   };
 
+  const navigatePublicNavTarget = (tabId: string, sectionId: string) => {
+    setMobileMenuOpen(false);
+    if (authUser && canRoleAccessTab(authUser.role, tabId)) {
+      onNavigate(tabId);
+      return;
+    }
+    scrollToSection(sectionId);
+  };
+
+  const canShowStaffLandingAction = (tabId: string) =>
+    !authUser || canRoleAccessTab(authUser.role, tabId);
+
   const activeStage = visibleTwinNodes.find((n) => n.id === activeStageId) || visibleTwinNodes[0];
 
   return (
@@ -206,10 +218,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <button type="button" onClick={() => scrollToSection('platform')} className="hover:text-[#17231F] transition">
               Platform
             </button>
-            <button type="button" onClick={() => onNavigate('digital-twin')} className="hover:text-[#17231F] transition">
+            <button type="button" onClick={() => navigatePublicNavTarget('digital-twin', 'digital-twin')} className="hover:text-[#17231F] transition">
               Digital Twin
             </button>
-            <button type="button" onClick={() => onNavigate('swarmtwin')} className="hover:text-[#17231F] transition">
+            <button type="button" onClick={() => navigatePublicNavTarget('swarmtwin', 'swarmtwin')} className="hover:text-[#17231F] transition">
               SwarmTwin AI
             </button>
             <button type="button" onClick={() => scrollToSection('sustainability')} className="hover:text-[#17231F] transition">
@@ -288,20 +300,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => {
-                setMobileMenuOpen(false);
-                onNavigate('digital-twin');
-              }}
+              onClick={() => navigatePublicNavTarget('digital-twin', 'digital-twin')}
               className="block w-full text-left px-3 py-2 rounded-lg text-sm font-medium text-[#17231F] hover:bg-[#ECEEE9]"
             >
               Digital Twin
             </button>
             <button
               type="button"
-              onClick={() => {
-                setMobileMenuOpen(false);
-                onNavigate('swarmtwin');
-              }}
+              onClick={() => navigatePublicNavTarget('swarmtwin', 'swarmtwin')}
               className="block w-full text-left px-3 py-2 rounded-lg text-sm font-medium text-[#17231F] hover:bg-[#ECEEE9]"
             >
               SwarmTwin AI
@@ -667,22 +673,26 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   Compare live power draw against machine baselines and catch multivariate deviations with Isolation Forest anomaly detection.
                 </p>
               </div>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => onNavigate('equipment')}
-                  className="px-4 py-2 rounded-lg border border-[#DCE1DA] bg-[#FAFAF7] hover:bg-[#ECEEE9] text-xs font-semibold text-[#17231F] transition"
-                >
-                  Open Equipment Intelligence
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('energy')}
-                  className="px-4 py-2 rounded-lg border border-[#DCE1DA] bg-[#FAFAF7] hover:bg-[#ECEEE9] text-xs font-semibold text-[#17231F] transition"
-                >
-                  Open Energy Intelligence
-                </button>
-              </div>
+              {canShowStaffLandingAction('equipment') && (
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('equipment')}
+                    className="px-4 py-2 rounded-lg border border-[#DCE1DA] bg-[#FAFAF7] hover:bg-[#ECEEE9] text-xs font-semibold text-[#17231F] transition"
+                  >
+                    Open Equipment Intelligence
+                  </button>
+                  {canShowStaffLandingAction('energy') && (
+                    <button
+                      type="button"
+                      onClick={() => onNavigate('energy')}
+                      className="px-4 py-2 rounded-lg border border-[#DCE1DA] bg-[#FAFAF7] hover:bg-[#ECEEE9] text-xs font-semibold text-[#17231F] transition"
+                    >
+                      Open Energy Intelligence
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
 
             <div className="dg-card overflow-hidden">
@@ -734,7 +744,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         </section>
 
         {/* Section: See your plant digitally. */}
-        <section className="border-t border-[#DCE1DA] bg-[#14241E] text-[#F5F5F0] py-16 lg:py-20">
+        <section id="digital-twin" className="border-t border-[#DCE1DA] bg-[#14241E] text-[#F5F5F0] py-16 lg:py-20">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
               <div className="max-w-2xl space-y-2">
@@ -748,14 +758,16 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   Inspect every stage from raw milk intake and pasteurization to cold storage, fleet distribution, and polymer recovery.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => onNavigate('digital-twin')}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#176B50] hover:bg-[#11543E] text-white text-sm font-semibold transition shrink-0"
-              >
-                <IconCpu className="h-4 w-4" />
-                <span>Open Full Digital Twin</span>
-              </button>
+              {canShowStaffLandingAction('digital-twin') && (
+                <button
+                  type="button"
+                  onClick={() => onNavigate('digital-twin')}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#176B50] hover:bg-[#11543E] text-white text-sm font-semibold transition shrink-0"
+                >
+                  <IconCpu className="h-4 w-4" />
+                  <span>Open Full Digital Twin</span>
+                </button>
+              )}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-9 gap-2.5">
@@ -814,14 +826,16 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               <p className="text-base text-[#626C65] leading-relaxed">
                 Test changes to production volume and packaging recovery targets in real time against the simulation model before adjusting factory schedules.
               </p>
-              <button
-                type="button"
-                onClick={() => onNavigate('simulator')}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-[#DCE1DA] bg-[#FAFAF7] hover:bg-[#ECEEE9] text-sm font-semibold text-[#17231F] transition"
-              >
-                <span>Open Full What-If Simulator</span>
-                <IconArrowRight className="h-4 w-4" />
-              </button>
+              {canShowStaffLandingAction('simulator') && (
+                <button
+                  type="button"
+                  onClick={() => onNavigate('simulator')}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-[#DCE1DA] bg-[#FAFAF7] hover:bg-[#ECEEE9] text-sm font-semibold text-[#17231F] transition"
+                >
+                  <span>Open Full What-If Simulator</span>
+                  <IconArrowRight className="h-4 w-4" />
+                </button>
+              )}
             </div>
 
             <div className="lg:col-span-7 dg-card p-6 space-y-5">
@@ -920,7 +934,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         </section>
 
         {/* Section: Four perspectives. One informed decision. */}
-        <section className="border-t border-[#DCE1DA] bg-[#ECEEE9]/55 py-16 lg:py-20">
+        <section id="swarmtwin" className="border-t border-[#DCE1DA] bg-[#ECEEE9]/55 py-16 lg:py-20">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
               <div className="max-w-2xl space-y-2">
@@ -934,14 +948,16 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   During peak demand or equipment stress, four operational agents propose interventions that are verified deterministically against thermal and food safety constraints before ranking.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => onNavigate('swarmtwin')}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#176B50] hover:bg-[#11543E] text-white text-sm font-semibold transition shrink-0"
-              >
-                <IconUsers className="h-4 w-4" />
-                <span>Open SwarmTwin AI</span>
-              </button>
+              {canShowStaffLandingAction('swarmtwin') && (
+                <button
+                  type="button"
+                  onClick={() => onNavigate('swarmtwin')}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#176B50] hover:bg-[#11543E] text-white text-sm font-semibold transition shrink-0"
+                >
+                  <IconUsers className="h-4 w-4" />
+                  <span>Open SwarmTwin AI</span>
+                </button>
+              )}
             </div>
 
             <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -1004,13 +1020,15 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               </p>
             </div>
             <div className="flex flex-wrap gap-3 shrink-0">
-              <button
-                type="button"
-                onClick={() => onNavigate('waste')}
-                className="px-4 py-2.5 rounded-lg border border-[#DCE1DA] bg-[#F5F5F0] hover:bg-[#ECEEE9] text-sm font-semibold text-[#17231F] transition"
-              >
-                Packaging &amp; Waste
-              </button>
+              {canShowStaffLandingAction('waste') && (
+                <button
+                  type="button"
+                  onClick={() => onNavigate('waste')}
+                  className="px-4 py-2.5 rounded-lg border border-[#DCE1DA] bg-[#F5F5F0] hover:bg-[#ECEEE9] text-sm font-semibold text-[#17231F] transition"
+                >
+                  Packaging &amp; Waste
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => onNavigate('consumer')}
@@ -1060,10 +1078,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               <button type="button" onClick={() => scrollToSection('platform')} className="hover:text-[#17231F]">
                 Platform
               </button>
-              <button type="button" onClick={() => onNavigate('digital-twin')} className="hover:text-[#17231F]">
+              <button type="button" onClick={() => navigatePublicNavTarget('digital-twin', 'digital-twin')} className="hover:text-[#17231F]">
                 Digital Twin
               </button>
-              <button type="button" onClick={() => onNavigate('swarmtwin')} className="hover:text-[#17231F]">
+              <button type="button" onClick={() => navigatePublicNavTarget('swarmtwin', 'swarmtwin')} className="hover:text-[#17231F]">
                 SwarmTwin AI
               </button>
               <button type="button" onClick={() => scrollToSection('sustainability')} className="hover:text-[#17231F]">
